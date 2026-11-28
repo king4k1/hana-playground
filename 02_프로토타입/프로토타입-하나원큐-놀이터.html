@@ -737,7 +737,7 @@ b.big{font-size:18px;color:var(--teal)}
   document.querySelectorAll('input[name=persona]').forEach(function(r){
     r.addEventListener('change',function(){ S.persona=r.value; render(); toast(r.value==='A'?'A 손님: 거래 기반 맞춤 혜택':'B 손님: 인기 혜택 + 연결 유도'); });
   });
-  document.getElementById('reset').addEventListener('click',function(){ init(); go('transfer'); toast('처음 상태로 돌아왔어요'); });
+  document.getElementById('reset').addEventListener('click',function(){ init(); go('home'); toast('처음 상태로 돌아왔어요'); });
 
   screen.addEventListener('input',function(e){
     if(e.target.id!=='fxAmt') return;
@@ -752,7 +752,7 @@ b.big{font-size:18px;color:var(--teal)}
     t.style.transform='translateY(-'+(S.bi*48)+'px)'; if(c) c.textContent=(S.bi+1)+'/'+len;
   },3500);
 
-  init(); go('transfer');
+  init(); go('home');
 })();
 </script>
 </body>
