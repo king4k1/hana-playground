@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>하나원큐 놀이터 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 앱 화면을 그대로 흉내 내는 프로토타입: 라이트 단일 테마. 왼쪽 시나리오 패널 + 오른쪽 폰 프레임 */
+:root{
+  --page:#e9ecef; --panel:#ffffff; --app:#ffffff; --fg:#1a1d24; --sub:#6b7280; --faint:#9aa1ad; --line:#eceef1;
+  --chip:#f1f2f4; --chip-on:#2b2f3a; --teal:#009490; --teal-soft:#e6f4f3; --mint:#eef7e4; --stamp:#d8443a; --stamp-soft:#fdecea;
+  --gold:#f3c623; --focus:#0a6cff;
+  --f:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--fg);font-family:var(--f);font-size:14px;line-height:1.5;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,label:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+
+.stage{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;gap:40px;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.panel{width:300px;background:var(--panel);border-radius:16px;padding:22px;position:sticky;top:32px;box-shadow:0 1px 3px rgba(20,30,40,.08)}
+.panel h1{font-size:18px;margin:0 0 4px}
+.panel .lead{color:var(--sub);font-size:12.5px;margin:0 0 18px}
+.panel h2{font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.04em;margin:18px 0 8px}
+.startlist{display:grid;gap:6px}
+.startlist button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;background:var(--chip);font-weight:500}
+.startlist button small{color:var(--sub);font-weight:400;font-size:11.5px}
+.startlist button:hover{background:var(--teal-soft)}
+.seg{display:grid;gap:6px}
+.seg label{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--chip);cursor:pointer;font-size:13px}
+.seg label small{display:block;color:var(--sub);font-size:11.5px}
+.seg input{margin-top:3px;accent-color:var(--teal)}
+.note{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--teal-soft);font-size:12.5px;line-height:1.6}
+.note b{display:block;color:var(--teal);margin-bottom:2px}
+.reset{margin-top:14px;font-size:12.5px;color:var(--sub);text-decoration:underline}
+
+.phone{width:390px;height:844px;background:var(--app);border:10px solid #15171c;border-radius:48px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(20,30,40,.18);flex:none}
+.status{height:40px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:13.5px;font-weight:500}
+.status span:last-child{font-size:11px;background:#2b2f3a;color:#fff;border-radius:8px;padding:0 6px}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.homebar{height:22px;flex:none;display:flex;justify-content:center;align-items:center}
+.homebar i{width:120px;height:4px;border-radius:4px;background:#15171c;opacity:.8}
+
+@media (max-width:820px){
+  .stage{flex-direction:column;align-items:center;gap:16px;padding-block:16px}
+  .panel{position:static;width:100%;max-width:390px}
+}
+@media (max-width:440px){
+  .stage{padding-left:0;padding-right:0;padding-block:0}
+  .panel{border-radius:0;max-width:none}
+  .phone{width:100%;border:0;border-radius:0;height:calc(100vh - 0px);min-height:640px;box-shadow:none}
+}
+
+/* ---------- 앱 공통 ---------- */
+.top{position:sticky;top:0;z-index:5;background:var(--app);height:52px;display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+.top h3{margin:0;text-align:center;font-size:18px;font-weight:700}
+.top .ib{width:48px;height:48px;display:grid;place-items:center}
+.pad{padding:0 20px}
+.toast{position:absolute;left:16px;right:16px;bottom:34px;background:rgba(30,33,40,.94);color:#fff;border-radius:12px;padding:12px 16px;font-size:13.5px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;z-index:20}
+.toast.on{opacity:1;transform:none}
+.btn{display:block;width:100%;height:52px;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;font-size:16px}
+.btn.gray{background:var(--chip);color:var(--fg)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.sec{margin-top:28px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sec-h h4{margin:0;font-size:19px;font-weight:800}
+.sec-h span{font-size:12.5px;color:var(--sub)}
+
+/* 거래 완료 화면 */
+.done{padding:40px 24px 24px;text-align:center}
+.check{width:64px;height:64px;border-radius:50%;background:var(--teal);margin:0 auto 18px;display:grid;place-items:center}
+.done h2{font-size:21px;margin:0 0 6px;font-weight:700;line-height:1.4}
+.done p{margin:0;color:var(--sub)}
+.rows{margin:28px 24px 0;border-top:1px solid var(--line)}
+.rows div{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rows div span:first-child{color:var(--sub)}
+.hook{margin:24px 20px 0;display:flex;align-items:center;gap:12px;width:calc(100% - 40px);text-align:left;padding:14px 14px;border-radius:14px;background:var(--mint);position:relative;animation:rise .5s .3s both}
+.hook .lab{position:absolute;top:-9px;left:14px;font-size:10.5px;font-weight:700;background:var(--teal);color:#fff;border-radius:6px;padding:1px 7px}
+.hook b{display:block;font-size:14.5px}
+.hook small{color:var(--sub);font-size:12px}
+.hook .tx{flex:1;min-width:0}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.bottom-btns{padding:24px 20px 28px;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+
+/* 놀이터 홈 */
+.money{margin:4px 20px 0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;background:var(--teal-soft)}
+.money b{font-size:17px;font-variant-numeric:tabular-nums}
+.money small{color:var(--sub);font-size:12px;display:block}
+.boost{font-size:11.5px;font-weight:700;color:#fff;background:var(--stamp);border-radius:99px;padding:3px 10px}
+/* 돈통 */
+.dontong{margin:4px 20px 0;display:flex;align-items:center;gap:12px;padding:14px 14px 14px 12px;border-radius:16px;background:var(--teal-soft)}
+.dontong svg{flex:none}
+.dt-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.dt-tx small{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.dt-tx b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}
+.dt-tx b.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.12);color:var(--teal)}}
+.dt-btn{flex:none;background:#fff;color:var(--teal);font-weight:700;font-size:13px;border-radius:99px;padding:8px 14px}
+/* 또래 비교 */
+.peer{padding:16px;border-radius:16px;background:#f7f8fa;margin-bottom:10px}
+.peer-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.peer-h b{font-size:15px}
+.peer-h small{font-size:11.5px;color:var(--sub)}
+.peer-row{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;padding:6px 0}
+.pl{font-size:12.5px;color:var(--sub)}
+.pbars{display:grid;gap:5px}
+.pbars div{display:flex;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}
+.pbars i{display:block;height:10px;border-radius:5px;background:#c9ced6;flex:none}
+.pbars i.me{background:var(--stamp)}
+.pbars span{white-space:nowrap}
+.peer-sum{margin:10px 0 12px;font-size:13px}
+.peer-sum em{font-style:normal;font-weight:700;color:var(--stamp)}
+.peer-btn{display:block;width:100%;height:42px;border-radius:10px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--teal)}
+.peer-fine{margin:8px 0 0;font-size:11px;color:var(--faint)}
+.peer.lock{background:var(--chip)}
+.more{display:block;width:100%;height:44px;margin-top:8px;border-radius:10px;background:var(--chip);font-size:13.5px;color:var(--sub)}
+.mv{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mv input{width:18px;height:18px;accent-color:var(--teal);flex:none}
+.mv b{display:block;font-size:14.5px}
+/* 혜택 상세 화면 */
+.pdesc{margin:0;font-size:13px;color:var(--sub)}
+.steps{list-style:none;margin:18px 0 8px;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps li{display:flex;gap:12px;align-items:flex-start;counter-increment:s}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.steps b{display:block;font-size:14.5px}
+.steps span{display:block;font-size:12.5px;color:var(--sub)}
+.pc{display:block;width:100%;text-align:left;padding:16px;border:1px solid var(--line);border-radius:16px;margin-top:10px;position:relative}
+.pc .why{display:inline-block;font-size:11.5px;color:var(--teal);background:var(--teal-soft);border-radius:6px;padding:1px 7px;margin-bottom:4px}
+.pc b{display:block;font-size:15.5px;margin:2px 0}
+.pc small{color:var(--sub);font-size:12.5px;display:block}
+.pc .pr{display:block;margin-top:8px;font-size:13px;color:var(--sub)}
+.pc .pr em{font-style:normal;font-size:20px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.bdg{display:inline-block;font-size:11px;font-weight:700;color:var(--stamp);background:var(--stamp-soft);border-radius:6px;padding:2px 7px;margin-top:8px}
+.pc .bdg{position:absolute;right:14px;bottom:18px;margin:0}
+.cpn{margin-top:4px;padding:10px 14px;border-radius:12px;background:var(--stamp-soft);color:var(--stamp);font-size:13px;font-weight:700}
+.fxlist{display:grid;gap:6px}
+.fxr{display:grid;grid-template-columns:44px 1fr auto 62px;align-items:center;gap:8px;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px}
+.fxr.on{border:2px solid var(--teal);background:var(--teal-soft);padding:11px}
+.fxr .cc{font-weight:800}
+.fxr .cn{font-size:12.5px;color:var(--sub);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fxr b{font-variant-numeric:tabular-nums}
+.fxr small{font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--stamp)} .dn{color:#2563eb}
+.calc{margin-top:16px;padding:16px;border-radius:16px;background:var(--chip)}
+.calc label{font-size:13px;color:var(--sub)}
+.calc-in{display:flex;align-items:center;gap:6px;margin:6px 0 4px;border-bottom:2px solid var(--teal)}
+.calc-in input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:24px;font-weight:800;padding:6px 0;color:var(--fg);outline:none}
+.calc .prow{border-bottom-color:#dfe2e6}
+b.big{font-size:18px;color:var(--teal)}
+.loading{text-align:center;padding:90px 20px}
+.spin{display:block;width:44px;height:44px;margin:0 auto 18px;border-radius:50%;border:4px solid var(--teal-soft);border-top-color:var(--teal);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading b{display:block;font-size:16px}
+.loading small{color:var(--sub)}
+.orgs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.orgs span{padding:6px 12px;border-radius:99px;background:var(--chip);font-size:13px;color:var(--sub)}
+.orgs span.on{background:var(--teal-soft);color:var(--teal);font-weight:700}
+.lab2{margin:16px 0 0;font-size:13px;color:var(--sub)}
+.loanc{margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.lh b{font-size:15px}
+.ltag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--chip)}
+.ltag.hi{background:var(--stamp-soft);color:var(--stamp)}
+.lr{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0}
+.lr span:first-child{color:var(--sub)}
+.cmp{margin-top:14px;padding:16px;border-radius:14px;background:var(--teal-soft)}
+.cmp>b{display:block;font-size:15px}
+.cmp>small{display:block;color:var(--sub);font-size:12px;margin-bottom:8px}
+.cmp-r{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;border-top:1px solid rgba(0,0,0,.06)}
+.mv small{color:var(--sub);font-size:12px}
+/* 개인화 텍스트 배너 */
+.tbanner{margin:12px 20px 0;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.tb-row{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 12px}
+.tb-tag{flex:none;font-size:11px;font-weight:700;color:#fff;background:var(--teal);border-radius:6px;padding:2px 7px}
+.tb-view{flex:1;min-width:0;height:48px;overflow:hidden}
+.tb-track{transition:transform .45s ease}
+.tb-item{display:flex;align-items:center;width:100%;height:48px;text-align:left;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-item span{overflow:hidden;text-overflow:ellipsis}
+.tb-item em{font-style:normal;color:var(--stamp);font-weight:700}
+.tb-more{flex:none;display:flex;align-items:center;gap:2px;font-size:12px;color:var(--sub);padding:6px;font-variant-numeric:tabular-nums}
+.tb-list{border-top:1px solid var(--line);padding:4px 12px 8px}
+.tb-list h5{margin:8px 0 2px;font-size:13px}
+.tb-list button{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+.tb-list button:last-child{border-bottom:0}
+.tb-list button i{flex:none;font-style:normal;font-size:11px;font-weight:700;color:var(--teal);background:var(--teal-soft);border-radius:5px;padding:1px 6px;margin-top:1px}
+.tb-list button em{font-style:normal;color:var(--stamp);font-weight:700}
+.pending{margin:16px 20px 0;border:2px solid var(--stamp);border-radius:16px;padding:14px 16px;background:#fff}
+.pending .ph{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15.5px;margin-bottom:8px}
+.pending .ph em{font-style:normal;background:var(--stamp);color:#fff;font-size:11.5px;border-radius:99px;min-width:20px;text-align:center;padding:0 6px}
+.pitem{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pitem:first-of-type{border-top:0}
+.pitem .tx{flex:1;min-width:0}
+.pitem b{display:block;font-size:14.5px}
+.pitem small{color:var(--sub);font-size:12px}
+.pitem button{background:var(--stamp);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:7px 14px;flex:none}
+.empty-hint{margin:16px 20px 0;padding:12px 16px;border-radius:12px;background:var(--chip);color:var(--sub);font-size:12.5px}
+
+.daily-sum{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:var(--sub)}
+.bar{flex:1;height:6px;border-radius:6px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:6px;transition:width .4s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{text-align:left;padding:14px;border-radius:16px;background:var(--mint);min-height:122px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tile:nth-child(2){background:#fff7dc}.tile:nth-child(3){background:#e8f0fb}.tile:nth-child(4){background:#f2ecfb}
+.tile b{font-size:15px;display:block}
+.tile small{font-size:12px;color:var(--sub)}
+.tile .st{align-self:flex-start;margin-top:8px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#fff}
+.tile.ok{opacity:.6}
+.tile.ok .st{background:var(--teal);color:#fff}
+.tile svg{position:absolute;right:12px;top:12px}
+
+.mission{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:16px;border-radius:16px;background:linear-gradient(120deg,#fff3e6,#ffe7e4)}
+.mission b{display:block;font-size:15px}
+.mission small{color:var(--sub);font-size:12.5px}
+.mission .tx{flex:1}
+
+.reco{display:grid;gap:10px}
+.rcard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.rcard .ic{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px}
+.rcard .why{display:inline-block;font-size:11.5px;color:var(--teal);background:var(--teal-soft);border-radius:6px;padding:1px 7px;margin-bottom:4px}
+.rcard b{display:block;font-size:14.5px}
+.rcard .tx{flex:1;min-width:0}
+.reco-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:8px}
+.nudge{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--chip);font-size:12.5px;margin-top:10px}
+.nudge button{margin-left:auto;font-weight:700;color:var(--teal);flex:none}
+
+.board{padding:16px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
+.stamps i{aspect-ratio:1;border-radius:50%;border:2px dashed #d5d9df;display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;max-width:100%}
+.stamps i.on{border:2.5px solid var(--stamp);color:var(--stamp);background:var(--stamp-soft);transform:rotate(-12deg)}
+.stamps i.pop{animation:stampin .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampin{0%{transform:scale(2.2) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(-12deg);opacity:1}}
+.board p{margin:0;font-size:12.5px;color:var(--sub)}
+.coupon{margin-top:12px;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--stamp);color:#fff}
+.coupon b{flex:1}
+
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:9px 18px;border-radius:99px;background:var(--chip);color:#4b5563;font-size:14.5px}
+.chips button.on{background:var(--chip-on);color:#fff;font-weight:500}
+.list{margin-top:6px}
+.li{display:flex;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.li .ic{width:52px;height:52px;border-radius:50%;background:var(--chip);flex:none;display:grid;place-items:center;font-size:12px;font-weight:800}
+.li small{display:block;color:var(--sub);font-size:12.5px}
+.li b{font-size:15px;font-weight:700}
+
+/* 게임·상품 화면 */
+.quiz{padding:20px}
+.qcard{padding:24px 20px;border-radius:20px;background:var(--mint);text-align:center}
+.qcard small{color:var(--sub)}
+.qcard h2{font-size:20px;line-height:1.45;margin:10px 0 0}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.ox button{height:120px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:56px;font-weight:800;line-height:1}
+.ox button.o{color:#1aa364}.ox button.x{color:var(--stamp)}
+.result{margin-top:20px;padding:18px;border-radius:16px;background:var(--chip);text-align:center}
+.result b{font-size:18px;display:block;margin-bottom:4px}
+.result p{margin:0 0 14px;color:var(--sub);font-size:13px}
+
+.wheelbox{position:relative;width:280px;height:280px;margin:24px auto 0;max-width:100%}
+.wheel{width:100%;height:100%;border-radius:50%;background:conic-gradient(#ffd34d 0 60deg,#ffffff 60deg 120deg,#7fd3c9 120deg 180deg,#ffffff 180deg 240deg,#ff9a8b 240deg 300deg,#ffffff 300deg 360deg);border:8px solid var(--teal);position:relative;transition:transform 3.2s cubic-bezier(.15,.85,.2,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:0;height:0;font-weight:800;font-size:15px}
+.wheel span em{position:absolute;font-style:normal;transform:translate(-50%,-50%);white-space:nowrap}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:24px solid var(--stamp);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--teal)}
+
+.prod{padding:8px 20px 24px}
+.pcard{padding:20px;border-radius:18px;background:var(--teal-soft)}
+.pcard small{color:var(--sub)}
+.pcard h2{margin:4px 0 14px;font-size:20px}
+.rate{font-size:34px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.rate small{font-size:13px;color:var(--sub);font-weight:400;margin-left:6px}
+.prow{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.prow .plus{color:var(--stamp);font-weight:700}
+.fine{font-size:11.5px;color:var(--faint);margin:12px 0}
+.agree{display:flex;gap:10px;align-items:center;padding:14px;border-radius:12px;background:var(--chip);margin:16px 0;cursor:pointer;font-size:13.5px}
+.agree input{width:18px;height:18px;accent-color:var(--teal)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="panel" aria-label="프로토타입 조작">
+    <h1>놀이터 프로토타입</h1>
+    <p class="lead">"적립은 거래에서, 수령은 놀이터에서" 흐름을 눌러 보며 확인하는 클릭형 시안입니다. 수치와 상품명은 예시입니다.</p>
+
+    <h2>시작 화면 고르기</h2>
+    <div class="startlist">
+      <button data-start="transfer">이체 완료 <small>도장 +1 → 도장판 완성</small></button>
+      <button data-start="salary">급여 입금일 <small>월급날 룰렛</small></button>
+      <button data-start="maturity">예금 만기 <small>리워드 + 재예치 미션</small></button>
+      <button data-start="moveIntro">계좌이동 <small>안내 → 조회 → 등록</small></button>
+      <button data-start="home">놀이터 바로가기 <small>새 홈 화면</small></button>
+    </div>
+
+    <h2>손님 유형 (개인화)</h2>
+    <div class="seg">
+      <label><input type="radio" name="persona" id="pa" value="A" checked><span>A. 마이데이터 동의<small>해외결제 증가·급여 당행·타행 적금 만기</small></span></label>
+      <label><input type="radio" name="persona" id="pb" value="B"><span>B. 마이데이터 미동의<small>인기 혜택 + 연결 유도</small></span></label>
+    </div>
+
+    <div class="note" id="note"></div>
+    <button class="reset" id="reset">처음 상태로 되돌리기</button>
+  </aside>
+
+  <div class="phone" aria-label="하나원큐 화면 미리보기">
+    <div class="status"><span>15:01</span><span>96</span></div>
+    <div class="screen" id="screen"></div>
+    <div class="homebar"><i></i></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var screen=document.getElementById('screen'), noteEl=document.getElementById('note'), toastEl=document.getElementById('toast');
+  var fmt=function(n){return n.toLocaleString('ko-KR');};
+  var S, cur=null, hist=[], toastT;
+
+  function init(){
+    S={pts:12450, stamps:9, pop:-1, pending:[], used:{}, daily:{ox:false,coin:false,ball:false,walk:false}, todayPts:0,
+       booster:false, mission:false, coupon:false, persona:document.querySelector('input[name=persona]:checked').value,
+       quizAns:null, spun:false, agree:false, chip:0, bi:0, bexp:false, allEv:false, bump:false,
+       prod:PRODUCTS[0], mvAgree:false, mallChip:0, fxCur:'USD', fxAmt:500000, loanStep:0, loanAgree:false};
+    hist=[]; cur=null;
+  }
+
+  /* ---------- 아이콘 ---------- */
+  var I={
+    box:'<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="48" rx="18" ry="3" fill="#000" opacity=".08"/><path d="M10 22h36l-3 22a4 4 0 0 1-4 3.5H17A4 4 0 0 1 13 44z" fill="#009490"/><rect x="7" y="17" width="42" height="8" rx="3" fill="#0b7d79"/><rect x="22" y="19.5" width="12" height="3" rx="1.5" fill="#063f3d"/><circle cx="28" cy="10" r="7" fill="#f3c623" stroke="#d9a90c" stroke-width="1.5"/><text x="28" y="13.5" text-anchor="middle" font-size="9" font-weight="800" fill="#9a7300" font-family="sans-serif">₩</text><text x="28" y="38" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="sans-serif">돈통</text></svg>',
+    back:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a1d24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    my:'<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 2.5l3.6 7.6 8.2 1-6 5.7 1.6 8.2L15 21l-7.4 4 1.6-8.2-6-5.7 8.2-1z" fill="#fff" stroke="#1a1d24" stroke-width="1.8" stroke-linejoin="round"/><text x="15" y="18" text-anchor="middle" font-size="6.5" font-weight="800" fill="#1a1d24" font-family="sans-serif">MY</text></svg>',
+    check:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>',
+    stamp:'<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fdecea" stroke="#d8443a" stroke-width="2.5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#d8443a" stroke-width="1.5" stroke-dasharray="3 2"/><text x="20" y="24.5" text-anchor="middle" font-size="12" font-weight="800" fill="#d8443a" font-family="sans-serif">+1</text></svg>',
+    gift:'<svg width="40" height="40" viewBox="0 0 40 40"><rect x="7" y="16" width="26" height="18" rx="3" fill="#ff9a8b"/><rect x="5" y="11" width="30" height="7" rx="2" fill="#d8443a"/><rect x="18" y="11" width="4" height="23" fill="#ffd34d"/></svg>',
+    wheel:'<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd34d" stroke="#009490" stroke-width="3"/><path d="M20 4v32M4 20h32M8.7 8.7l22.6 22.6M31.3 8.7L8.7 31.3" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="#009490"/></svg>',
+    ox:'<svg width="38" height="26" viewBox="0 0 38 26"><circle cx="11" cy="13" r="8" fill="none" stroke="#1aa364" stroke-width="5"/><path d="M24 6l10 14M34 6L24 20" stroke="#d8443a" stroke-width="5" stroke-linecap="round"/></svg>',
+    coin:'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#f3c623" stroke="#d9a90c" stroke-width="2"/><text x="15" y="20" text-anchor="middle" font-size="13" font-weight="800" fill="#9a7300" font-family="sans-serif">P</text></svg>',
+    ball:'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#fff" stroke="#1a1d24" stroke-width="2"/><path d="M15 9l5 3.6-1.9 5.9h-6.2L10 12.6z" fill="#1a1d24"/></svg>',
+    walk:'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#8b6fd6"/><path d="M9 20c3-1 4-5 6-8s5-3 6-2" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="21" cy="9" r="2" fill="#fff"/></svg>'
+  };
+
+  function top(title){
+    return '<div class="top"><button class="ib" data-act="back" aria-label="뒤로">'+I.back+'</button><h3>'+title+'</h3><button class="ib" data-act="toast" data-arg="MY 놀이터: 받은 리워드·쿠폰 내역 (프로토타입)" aria-label="MY">'+I.my+'</button></div>';
+  }
+  function hook(icon,title,sub,act){
+    return '<button class="hook" data-act="'+act+'"><span class="lab">놀이터</span>'+icon+'<span class="tx"><b>'+title+'</b><small>'+sub+'</small></span>'+I.chev+'</button>';
+  }
+
+  /* ---------- 화면 ---------- */
+  var V={};
+  V.transfer=function(){
+    return top('이체')+
+    '<div class="done"><div class="check">'+I.check+'</div><h2>김하나님에게<br>50,000원을 보냈어요</h2><p>하나 주거래통장 → 국민 123-45-6789</p></div>'+
+    '<div class="rows"><div><span>받는 분 통장 표시</span><span>김하나</span></div><div><span>내 통장 표시</span><span>12월 모임비</span></div><div><span>수수료</span><span>면제</span></div></div>'+
+    (S.used.transfer?'':hook(I.stamp,'이체 도장 +1','오늘 OX퀴즈 1문제 남았어요 · 받으러 가기','hookTransfer'))+
+    '<div class="bottom-btns"><button class="btn gray" data-act="toast" data-arg="이체 내역 공유 (프로토타입)">공유</button><button class="btn" data-act="toast" data-arg="확인을 누르면 원래 이체 메뉴로 돌아가요">확인</button></div>';
+  };
+  V.salary=function(){
+    return top('거래내역')+
+    '<div class="pad" style="padding-top:12px"><div class="pcard"><small>하나 급여통장</small><h2 style="margin:4px 0 0">4,182,300원</h2></div></div>'+
+    '<div class="rows" style="margin-top:12px"><div style="background:var(--teal-soft);margin:0 -8px;padding:13px 8px;border-radius:8px"><span>11.25 오늘 · 급여 (주)하나상사</span><b style="color:var(--teal)">+3,200,000</b></div><div><span>11.24 · 스타벅스</span><span>-6,500</span></div><div><span>11.23 · 김하나 이체</span><span>-50,000</span></div><div><span>11.22 · 쿠팡</span><span>-32,900</span></div></div>'+
+    (S.used.salary?'':hook(I.wheel,'월급날 보너스 룰렛이 열렸어요','월 1회 · 최대 2,000원','hookSalary'))+'<div style="height:28px"></div>';
+  };
+  V.maturity=function(){
+    return top('예금 해지')+
+    '<div class="done"><div class="check">'+I.check+'</div><h2>정기예금 만기 해지가<br>완료되었어요</h2><p>원금과 이자가 입출금 통장으로 들어갔어요</p></div>'+
+    '<div class="rows"><div><span>받은 금액</span><b>10,312,500원</b></div><div><span>세후 이자</span><span>312,500원</span></div><div><span>입금 통장</span><span>하나 주거래통장</span></div></div>'+
+    (S.used.maturity?'':hook(I.gift,'만기 축하 리워드가 도착했어요','1,000원 + 재예치 미션 · 받으러 가기','hookMaturity'))+
+    '<div class="bottom-btns"><button class="btn gray" data-act="toast" data-arg="해지 내역 보기 (프로토타입)">내역</button><button class="btn" data-act="toast" data-arg="확인을 누르면 원래 메뉴로 돌아가요">확인</button></div>';
+  };
+  V.joined=function(){
+    return top('적금 가입')+
+    '<div class="done"><div class="check">'+I.check+'</div><h2>'+S.prod.name.replace(' (예시)','')+'<br>가입이 완료되었어요</h2><p>매월 25일 300,000원 자동이체</p></div>'+
+    '<div class="rows"><div><span>적용 금리</span><b>'+rate()+'%</b></div><div><span>기간</span><span>12개월</span></div><div><span>출금 통장</span><span>하나 급여통장</span></div></div>'+
+    (S.used.joined?'':hook(I.gift,'가입 축하 500원 받기','오늘부터 놀이터 리워드 2배','hookJoined'))+
+    '<div class="bottom-btns"><button class="btn gray" data-act="toast" data-arg="가입 내역 보기 (프로토타입)">내역</button><button class="btn" data-act="go" data-arg="home">놀이터로</button></div>';
+  };
+
+  V.home=function(){
+    var h=top('놀이터');
+    h+='<div class="dontong">'+I.box+'<span class="dt-tx"><small>내 돈통'+(S.booster?' <span class="boost">리워드 2배 · D-7</span>':'')+'</small><b class="'+(S.bump?'bump':'')+'">'+fmt(S.pts)+'원</b><small>오늘 +'+fmt(S.todayPts)+'원 모았어요</small></span><button class="dt-btn" data-act="toast" data-arg="돈통에 모인 돈을 하나 통장으로 꺼내요 (프로토타입)">꺼내기</button></div>';
+    S.bump=false;
+
+    // 개인화 텍스트 배너
+    var B=bannerMsgs(); if(S.bi>=B.length) S.bi=0;
+    h+='<div class="tbanner"><div class="tb-row"><span class="tb-tag">'+(S.persona==='A'?'김하나님 맞춤':'추천')+'</span><div class="tb-view"><div class="tb-track" id="tbTrack" style="transform:translateY(-'+(S.bi*48)+'px)">';
+    B.forEach(function(m){ h+='<button class="tb-item" data-act="'+m.act+'" data-arg="'+(m.arg||'')+'"><span>'+m.text+'</span></button>'; });
+    h+='</div></div><button class="tb-more" data-act="bannerToggle" aria-expanded="'+S.bexp+'"><span id="tbCount">'+(S.bi+1)+'/'+B.length+'</span>'+(S.bexp?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>')+'</button></div>';
+    if(S.bexp){
+      h+='<div class="tb-list"><h5>'+(S.persona==='A'?'김하나님이':'지금')+' 받을 수 있는 혜택 · 할 수 있는 이벤트 '+B.length+'개</h5>';
+      B.forEach(function(m){ h+='<button data-act="'+m.act+'" data-arg="'+(m.arg||'')+'"><i>'+m.type+'</i><span>'+m.text+'</span></button>'; });
+      h+='</div>';
+    }
+    h+='</div>';
+
+    // 받을 보상
+    if(S.pending.length){
+      h+='<div class="pending"><div class="ph">받을 보상 <em>'+S.pending.length+'</em></div>';
+      S.pending.forEach(function(p,i){
+        h+='<div class="pitem">'+p.icon+'<span class="tx"><b>'+p.title+'</b><small>'+p.sub+'</small></span><button data-act="receive" data-arg="'+i+'">'+(p.kind==='roulette'?'돌리기':'받기')+'</button></div>';
+      });
+      h+='</div>';
+    }
+
+    // 오늘의 리워드
+    var d=S.daily, n=(d.ox?1:0)+(d.coin?1:0)+(d.ball?1:0)+(d.walk?1:0);
+    h+='<div class="pad sec" id="sec-daily"><div class="sec-h"><h4>오늘의 리워드</h4><span>'+n+'/4 완료</span></div>'+
+       '<div class="daily-sum"><div class="bar"><i style="width:'+(n*25)+'%"></i></div>'+(n===4?'오늘 다 받았어요':'남은 리워드 '+(4-n)+'개')+'</div><div class="grid2">'+
+       tile('ox','OX 금융퀴즈','매일 1문제 · 100% 캐시',I.ox)+
+       tile('coin','행운의 동전','12월 모바일 캘린더',I.coin)+
+       tile('ball','축구플레이','오늘 경기 승부 예측',I.ball)+
+       tile('walk','건강자산관리','5,000보 걷고 받기',I.walk)+
+       '</div></div>';
+
+    // 미션
+    if(S.mission){
+      h+='<div class="pad sec"><div class="sec-h"><h4>진행 중인 미션</h4></div><button class="mission" data-act="go" data-arg="product">'+I.gift+'<span class="tx"><b>재예치 미션 · 오늘까지</b><small>만기금을 다시 맡기면 +2,000원와 우대금리 쿠폰</small></span>'+I.chev+'</button></div>';
+    }
+
+    // 나를 위한 혜택
+    h+='<div class="pad sec" id="sec-reco"><div class="sec-h"><h4>나를 위한 혜택</h4><span>'+(S.persona==='A'?'내 거래로 골랐어요':'많이 받는 혜택')+'</span></div>';
+    h+='<div class="reco">';
+    reco().forEach(function(r){
+      h+='<button class="rcard" data-act="'+(r.act||'toast')+'" data-arg="'+(r.arg||r.title+' 상세 (프로토타입)')+'"><span class="ic" style="background:'+r.bg+';color:'+r.fg+'">'+r.ic+'</span><span class="tx"><span class="why">'+r.why+'</span><b>'+r.title+'</b></span>'+I.chev+'</button>';
+    });
+    h+='</div>';
+    if(S.persona==='A') h+='<div class="reco-foot"><span>마이데이터 동의 정보로 추천해요</span><button data-act="toast" data-arg="추천 설정: 맞춤 추천 끄기 / 동의 철회 (프로토타입)" style="color:var(--faint);text-decoration:underline">추천 설정</button></div>';
+    h+='</div>';
+
+    // 도장판
+    h+='<div class="pad sec" id="sec-board"><div class="sec-h"><h4>거래 도장판</h4><span>'+S.stamps+'/10</span></div><div class="board"><p>이체·급여·상환 등 거래 1건마다 도장 1개 (하루 최대 3개)</p><div class="stamps">';
+    for(var i=0;i<10;i++){ h+='<i class="'+(i<S.stamps?'on':'')+(i===S.pop?' pop':'')+'">'+(i<S.stamps?'하나':(i+1))+'</i>'; }
+    h+='</div>';
+    if(S.stamps>=10) h+='<button class="coupon" data-act="useCoupon"><b>적금 우대금리 +0.3%p 쿠폰이 열렸어요</b>쓰러 가기 &rsaquo;</button>';
+    else h+='<p>'+(10-S.stamps)+'개 더 모으면 <b style="color:var(--stamp)">적금 우대금리 +0.3%p 쿠폰</b></p>';
+    h+='</div></div>';
+
+    // 전체 이벤트 (기존 리스트)
+    var chips=['100% 당첨','혜택','캐시톡','재미','여행'];
+    h+='<div class="pad sec"><div class="sec-h"><h4>전체 이벤트</h4><span>기존 목록</span></div><div class="chips">';
+    chips.forEach(function(c,i){h+='<button class="'+(i===S.chip?'on':'')+'" data-act="chip" data-arg="'+i+'">'+c+'</button>';});
+    h+='</div><div class="list">'+
+      li('#f3c623','#9a7300','₩','2026년 12월 모바일 캘린더','행운의 동전 찾고 100% 캐시 받기')+
+      li('#e8f0fb','#3a62a8','모임','총무+모임원 전원혜택','하나모임통장 가입이벤트')+
+      (S.allEv?li('#fde8d8','#c2571a','BBQ','첫거래손님 특별이벤트','우대금리에 전원 BBQ치킨 세트')+
+      li('#6c3bd6','#fff','CU','모두 다 하나통장 이벤트','가입하면 CU5천원권 전원제공'):'')+
+      '</div><button class="more" data-act="allEv">'+(S.allEv?'접기':'이벤트 더 보기')+'</button></div><div style="height:40px"></div>';
+    S.pop=-1;
+    return h;
+  };
+  function bannerMsgs(){
+    var d=S.daily, left=[], max=0, M=[];
+    if(!d.ox){left.push('ox');max+=100;} if(!d.coin){left.push('coin');max+=20;} if(!d.ball){left.push('ball');max+=20;} if(!d.walk){left.push('walk');max+=30;}
+    var mult=S.booster?2:1;
+    if(S.pending.length) M.push({type:'보상',text:'거래로 쌓인 보상 <em>'+S.pending.length+'개</em>를 지금 받을 수 있어요',act:'scrollTo',arg:'top'});
+    if(left.length) M.push({type:'이벤트',text:'오늘 할 수 있는 이벤트 <em>'+left.length+'개</em> · 최대 '+fmt(max*mult)+'원'+(S.booster?' (2배)':''),act:'daily',arg:left[0]});
+    if(S.persona==='A'){
+      M.push({type:'혜택',text:'이번 달 해외결제 <em>3건</em> · 환전 수수료 90% 우대를 받을 수 있어요',act:'toast',arg:'환전 수수료 90% 우대 쿠폰 상세 (프로토타입)'});
+      M.push({type:'혜택',text:'25일 급여 손님이라 적금 우대금리 <em>+0.5%p</em>를 받을 수 있어요',act:'go',arg:'product'});
+      M.push({type:'비교',text:'또래보다 대출 금리가 <em>1.1%p</em> 높아요 · 갈아타기 금리 확인',act:'scrollTo',arg:'sec-reco'});
+      if(!S.used.move) M.push({type:'혜택',text:'다른 은행 자동이체 <em>5건</em> · 하나로 옮기면 1,000원',act:'openMove'});
+    } else {
+      M.push({type:'혜택',text:'첫 거래 손님이 받을 수 있는 혜택 <em>3개</em>가 있어요',act:'scrollTo',arg:'sec-reco'});
+      if(!S.used.move) M.push({type:'혜택',text:'자동이체를 하나로 옮기면 <em>1,000원</em> 돈통 적립',act:'openMove'});
+      M.push({type:'혜택',text:'마이데이터를 연결하면 받을 수 있는 혜택을 <em>더</em> 찾아 드려요',act:'linkMydata'});
+    }
+    if(S.stamps<10) M.push({type:'혜택',text:'도장 <em>'+(10-S.stamps)+'개</em>만 더 모으면 적금 우대금리 +0.3%p 쿠폰',act:'scrollTo',arg:'sec-board'});
+    else M.push({type:'혜택',text:'도장판 완성! 적금 우대금리 <em>+0.3%p</em> 쿠폰을 쓸 수 있어요',act:'useCoupon'});
+    if(S.mission) M.push({type:'미션',text:'재예치 미션 <em>오늘까지</em> · 다시 맡기면 +2,000원',act:'go',arg:'product'});
+    return M;
+  }
+  function tile(k,t,s,ic){
+    var ok=S.daily[k];
+    return '<button class="tile'+(ok?' ok':'')+'" data-act="daily" data-arg="'+k+'">'+ic+'<span><b>'+t+'</b><small>'+s+'</small></span><span class="st">'+(ok?'완료':'참여하기')+'</span></button>';
+  }
+  function li(bg,fg,ic,s,b){
+    return '<button class="li" data-act="toast" data-arg="'+b+' 상세 (프로토타입)"><span class="ic" style="background:'+bg+';color:'+fg+'">'+ic+'</span><span><small>'+s+'</small><b>'+b+'</b></span></button>';
+  }
+  function peerRow(label,me,mv,peer,pv,max){
+    return '<div class="peer-row"><span class="pl">'+label+'</span><div class="pbars">'+
+      '<div><i style="width:'+(mv/max*100)+'%" class="me"></i><span>나 '+me+'</span></div>'+
+      '<div><i style="width:'+(pv/max*100)+'%"></i><span>또래 '+peer+'</span></div></div></div>';
+  }
+  function reco(){
+    var mv=S.used.move
+      ? {why:'계좌이동 완료',title:'자동이체 5건을 하나로 옮겼어요',ic:'이동',bg:'#e6f4f3',fg:'#009490'}
+      : {why:S.persona==='A'?'다른 은행에서 자동이체 5건이 나가요':'통신비·보험료 자동이체 한 번에',title:'계좌이동하면 1,000원 돈통 적립',ic:'이동',bg:'#e6f4f3',fg:'#009490',act:'openMove'};
+    if(S.persona==='A') return [
+      mv,
+      {why:'매달 25일 하나은행으로 급여가 들어와요',title:'급여 손님 적금 우대금리 +0.5%p',ic:'적금',bg:'#fff7dc',fg:'#9a7300',act:'go',arg:'mall'},
+      {why:'최근 3개월 해외결제가 2배 늘었어요',title:'환전 수수료 90% 우대 쿠폰',ic:'FX',bg:'#e8f0fb',fg:'#3a62a8',act:'go',arg:'fx'},
+      {why:'또래보다 대출 금리가 1.1%p 높아요',title:'대출 갈아타기 금리 확인',ic:'대출',bg:'#fdecea',fg:'#d8443a',act:'openLoan'}
+    ];
+    return [
+      mv,
+      {why:'이번 주 가장 많이 참여했어요',title:'하나모임통장 가입이벤트',ic:'모임',bg:'#e8f0fb',fg:'#3a62a8'},
+      {why:'첫 거래 손님 전용',title:'우대금리에 전원 BBQ치킨 세트',ic:'BBQ',bg:'#fde8d8',fg:'#c2571a'},
+      {why:'마이데이터 연결하면 또래와 비교해 드려요',title:'대출 갈아타기 금리 확인',ic:'대출',bg:'#fdecea',fg:'#d8443a',act:'openLoan'}
+    ];
+  }
+
+  var MOVES=[['SKT 통신요금','국민은행','55,000'],['삼성화재 보험료','국민은행','32,400'],['아파트 관리비','신한은행','186,000'],['넷플릭스','국민은행','17,000'],['신한카드 대금','신한은행','결제일 출금']];
+  V.move=function(){
+    var h=top('계좌이동')+'<div class="prod"><div class="pcard"><small>다른 은행에서 나가는 자동이체</small><h2 style="margin:4px 0 0">5건을 찾았어요</h2></div><div style="margin-top:8px">';
+    MOVES.forEach(function(m,i){ h+='<label class="mv"><input type="checkbox" id="mv'+i+'" checked><span class="tx"><b>'+m[0]+'</b><small>'+m[1]+' · 매월 '+m[2]+(m[2].indexOf('원')<0&&/\d/.test(m[2])?'원':'')+'</small></span></label>'; });
+    h+='</div><div class="prow"><span>옮길 통장</span><b>하나 급여통장</b></div><div class="prow"><span>계좌이동 보상</span><span class="plus">1,000원 + 도장 1개</span></div>'+
+      '<p class="fine">금융결제원 계좌이동 서비스로 조회한 예시입니다. 실제 변경은 각 기관 처리 후 반영돼요.</p>'+
+      '<button class="btn" data-act="doMove">선택한 자동이체 하나로 옮기기</button></div>';
+    return h;
+  };
+  V.moved=function(){
+    return top('계좌이동')+
+    '<div class="done"><div class="check">'+I.check+'</div><h2>자동이체 5건을<br>하나 급여통장으로 옮겼어요</h2><p>다음 달 출금부터 하나 통장에서 나가요</p></div>'+
+    '<div class="rows"><div><span>옮긴 자동이체</span><b>5건</b></div><div><span>옮긴 통장</span><span>하나 급여통장</span></div></div>'+
+    (S.used.moveHook?'':hook(I.stamp,'계좌이동 완료 · 1,000원 + 도장 1개','보상은 놀이터 돈통에서 받기','hookMove'))+
+    '<div class="bottom-btns"><button class="btn gray" data-act="toast" data-arg="계좌이동 내역 (프로토타입)">내역</button><button class="btn" data-act="go" data-arg="home">놀이터로</button></div>';
+  };
+
+  /* ---------- 나를 위한 혜택 상세 ---------- */
+  V.moveIntro=function(){
+    return top('계좌이동')+'<div class="prod"><div class="pcard"><small>계좌이동 서비스</small><h2 style="margin:4px 0 6px">흩어진 자동이체,<br>하나 통장으로 한 번에</h2><p class="pdesc">통신비·보험료·관리비처럼 다른 은행에서 나가는 자동이체를 찾아 하나 통장으로 옮겨요.</p></div>'+
+      '<ol class="steps"><li><div><b>본인 인증</b><span>하나 인증서로 바로 확인해요</span></div></li><li><div><b>자동이체 조회</b><span>모든 은행의 자동이체를 한 번에 찾아요</span></div></li><li><div><b>옮길 항목 선택·등록</b><span>고른 것만 하나 통장으로 바꿔요</span></div></li></ol>'+
+      '<div class="prow"><span>이용 수수료</span><b>무료</b></div><div class="prow"><span>놀이터 보상</span><span class="plus">1,000원 + 도장 1개</span></div><div class="prow"><span>처리 기간</span><span>기관별 1~3영업일</span></div>'+
+      '<label class="agree"><input type="checkbox" id="mvAgree" data-act="mvAgree" '+(S.mvAgree?'checked':'')+'> 계좌이동 서비스 이용과 자동이체 정보 조회에 동의해요</label>'+
+      '<button class="btn" data-act="moveSearch" '+(S.mvAgree?'':'disabled')+'>내 자동이체 조회하기</button></div>';
+  };
+
+  var PRODUCTS=[
+    {name:'하나 놀이터 적금 (예시)',base:3.0,term:'12개월 · 월 최대 50만 원',tags:[0,1],badge:'놀이터 쿠폰 전용',pick:true},
+    {name:'급여하나 월복리 적금 (예시)',base:3.15,term:'12~36개월 · 월 최대 100만 원',tags:[0,1]},
+    {name:'26주 챌린지 적금 (예시)',base:3.5,term:'6개월 · 매주 조금씩 늘려 저축',tags:[0,2]},
+    {name:'청년 목돈 적금 (예시)',base:4.0,term:'24개월 · 만 19~34세',tags:[0,3]}
+  ];
+  var MALL_CHIPS=['전체','급여 우대','단기','청년'];
+  function rateOf(p){ return (p.base+(S.coupon?0.3:0)+(S.persona==='A'&&p.tags.indexOf(1)>=0?0.5:0)).toFixed(2); }
+  V.mall=function(){
+    var h=top('적금 상품몰')+'<div class="prod">';
+    if(S.coupon||S.stamps>=10) h+='<div class="cpn">놀이터 도장판 쿠폰 +0.3%p 보유 중 · 모든 적금에 적용돼요</div>';
+    else h+='<div class="cpn" style="background:var(--chip);color:var(--sub);font-weight:500">도장 '+(10-S.stamps)+'개 더 모으면 모든 적금에 +0.3%p 쿠폰</div>';
+    h+='<div class="chips" style="margin-top:14px">';
+    MALL_CHIPS.forEach(function(c,i){ h+='<button class="'+(i===S.mallChip?'on':'')+'" data-act="mallChip" data-arg="'+i+'">'+c+'</button>'; });
+    h+='</div>';
+    PRODUCTS.forEach(function(p,i){
+      if(p.tags.indexOf(S.mallChip)<0) return;
+      h+='<button class="pc" data-act="pickProd" data-arg="'+i+'">'+(p.pick&&S.persona==='A'?'<span class="why">김하나님 맞춤 · 급여 우대 대상</span>':'')+'<b>'+p.name+'</b><small>'+p.term+'</small><span class="pr">'+(S.persona==='A'||S.coupon?'내 최고 금리 ':'최고 ')+'연 <em>'+rateOf(p)+'%</em></span>'+(p.badge?'<span class="bdg">'+p.badge+'</span>':'')+'</button>';
+    });
+    return h+'<p class="fine">금리는 세전·예시입니다. 우대 조건과 금리는 상품설명서 기준이에요.</p></div>';
+  };
+
+  var FX={USD:{n:'미국 달러',u:1,b:1385.20,c:3.4,s:'$',sp:.0175},JPY:{n:'일본 엔 (100엔)',u:100,b:912.40,c:-2.1,s:'¥',sp:.0175},EUR:{n:'유로',u:1,b:1498.10,c:5.6,s:'€',sp:.0199},CNY:{n:'중국 위안',u:1,b:191.30,c:-0.4,s:'元',sp:.05}};
+  function fxCalc(){
+    var c=FX[S.fxCur], applied=c.b*(1+c.sp*0.1), full=c.b*(1+c.sp), fo=S.fxAmt/applied*c.u, saved=S.fxAmt-fo*full/c.u;
+    return {c:c, applied:applied, fo:fo, saved:Math.max(0,Math.round(-saved))};
+  }
+  function fxOut(){
+    var r=fxCalc(), dec=S.fxCur==='JPY'?0:2;
+    return '<div class="prow"><span>우대 적용 환율</span><b>'+r.applied.toFixed(2)+'원</b></div>'+
+      '<div class="prow"><span>받는 외화</span><b class="big">'+r.c.s+r.fo.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+'</b></div>'+
+      '<div class="prow" style="border-bottom:0"><span>쿠폰으로 아낀 수수료</span><span class="plus">'+fmt(r.saved)+'원</span></div>';
+  }
+  V.fx=function(){
+    var h=top('환전·환율')+'<div class="prod"><div class="pcard"><small>'+(S.persona==='A'?'최근 3개월 해외결제가 2배 늘었어요':'환전 우대 이벤트')+'</small><h2 style="margin:4px 0 0">환전 수수료 90% 우대 쿠폰</h2><span class="bdg">쿠폰 1장 보유 · 12월 31일까지</span></div>'+
+      '<div class="sec-h" style="margin-top:20px;margin-bottom:8px"><h4 style="font-size:16px">오늘의 환율</h4><span>11.28 15:00 · 예시</span></div><div class="fxlist">';
+    Object.keys(FX).forEach(function(k){ var c=FX[k]; h+='<button class="fxr'+(k===S.fxCur?' on':'')+'" data-act="fxCur" data-arg="'+k+'"><span class="cc">'+k+'</span><span class="cn">'+c.n+'</span><b>'+c.b.toFixed(2)+'</b><small class="'+(c.c>=0?'up':'dn')+'">'+(c.c>=0?'▲':'▼')+Math.abs(c.c).toFixed(2)+'</small></button>'; });
+    h+='</div><div class="calc"><label for="fxAmt">원화로 얼마나 바꿀까요?</label><div class="calc-in"><input id="fxAmt" inputmode="numeric" autocomplete="off" value="'+fmt(S.fxAmt)+'"><span>원</span></div><div id="fxOut">'+fxOut()+'</div></div>'+
+      '<div class="prow"><span>받는 방법</span><span>외화통장 보관 · 공항 지점 수령</span></div>'+
+      '<p class="fine">환율과 우대율은 프로토타입 예시입니다.</p><button class="btn" data-act="fxApply">환전 신청하기</button></div>';
+    return h;
+  };
+  V.fxDone=function(){
+    var r=fxCalc(), dec=S.fxCur==='JPY'?0:2;
+    return top('환전')+'<div class="done"><div class="check">'+I.check+'</div><h2>'+r.c.n.replace(' (100엔)','')+' '+r.c.s+r.fo.toLocaleString('ko-KR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+'<br>환전 신청이 완료되었어요</h2><p>외화통장에 보관했어요</p></div>'+
+      '<div class="rows"><div><span>원화 금액</span><b>'+fmt(S.fxAmt)+'원</b></div><div><span>우대 적용 환율</span><span>'+r.applied.toFixed(2)+'원</span></div><div><span>아낀 수수료</span><span class="plus" style="color:var(--stamp);font-weight:700">'+fmt(r.saved)+'원</span></div></div>'+
+      (S.used.fx?'':hook(I.gift,'여행 모드 시작 · 환율 맞히기 참여','환전 보상 300원 + 도장 1개 · 놀이터에서 받기','hookFx'))+
+      '<div class="bottom-btns"><button class="btn gray" data-act="toast" data-arg="환전 내역 (프로토타입)">내역</button><button class="btn" data-act="go" data-arg="home">놀이터로</button></div>';
+  };
+
+  V.loan=function(){
+    var h=top('타행 대출 가져오기');
+    if(S.loanStep===1) return h+'<div class="loading"><i class="spin"></i><b>다른 은행 대출을 불러오고 있어요</b><small>국민은행 · 신한은행 · 현대카드</small></div>';
+    if(S.loanStep===2){
+      return h+'<div class="prod"><div class="pcard"><small>불러온 대출 2건</small><h2 style="margin:4px 0 0">총 3,500만 원</h2></div>'+
+        '<div class="loanc"><div class="lh"><b>국민은행 신용대출</b><span class="ltag">연 6.2%</span></div><div class="lr"><span>잔액</span><b>3,200만 원</b></div><div class="lr"><span>만기</span><span>2027.05.20</span></div><div class="lr"><span>중도상환수수료</span><span>면제 (3년 경과)</span></div></div>'+
+        '<div class="loanc"><div class="lh"><b>현대카드 카드론</b><span class="ltag hi">연 14.9%</span></div><div class="lr"><span>잔액</span><b>300만 원</b></div><div class="lr"><span>만기</span><span>2026.08.10</span></div></div>'+
+        '<div class="cmp"><b>또래 평균보다 금리가 1.1%p 높아요</b><small>30대 초반 직장인 신용대출 평균 연 5.1% (예시)</small><div class="cmp-r"><span>하나로 갈아타면 예상</span><b>연 4.9~5.4%</b></div><div class="cmp-r"><span>1년 이자 절약 (예상)</span><b style="color:var(--stamp)">약 25만~42만 원</b></div></div>'+
+        '<p class="fine">실제 금리와 한도는 심사 후 정해져요. 금리 확인은 신용점수에 영향이 없어요.</p>'+
+        '<button class="btn" data-act="loanCheck">갈아타기 금리 확인하기</button></div>';
+    }
+    if(S.loanStep===3){
+      return h+'<div class="done" style="padding-top:24px"><div class="check">'+I.check+'</div><h2>갈아탈 수 있는 금리를<br>찾았어요</h2><p>신용점수에는 영향이 없어요</p></div>'+
+        '<div class="rows"><div><span>대상 대출</span><span>국민은행 신용대출 3,200만 원</span></div><div><span>지금 금리</span><span>연 6.20%</span></div><div><span>하나 갈아타기 금리</span><b style="color:var(--teal)">연 5.05% (예시)</b></div><div><span>1년 이자 절약</span><b style="color:var(--stamp)">약 36만 원</b></div></div>'+
+        '<div class="bottom-btns"><button class="btn gray" data-act="go" data-arg="home">다음에</button><button class="btn" data-act="toast" data-arg="대출 갈아타기 신청 화면으로 이동 (프로토타입)">갈아타기 신청</button></div>';
+    }
+    h+='<div class="prod"><div class="pcard"><small>대출 한눈에 보기</small><h2 style="margin:4px 0 6px">다른 은행 대출,<br>하나에서 한 번에 확인</h2><p class="pdesc">마이데이터로 다른 은행·카드사 대출을 불러와 금리를 비교하고, 더 낮은 금리로 갈아탈 수 있는지 알려 드려요.</p></div>'+
+      '<ol class="steps"><li><div><b>대출 정보 불러오기</b><span>잔액·금리·만기를 한 번에 확인</span></div></li><li><div><b>또래·하나 금리와 비교</b><span>더 낮출 수 있는지 계산</span></div></li><li><div><b>갈아타기 금리 확인</b><span>신용점수에 영향 없어요</span></div></li></ol>';
+    if(S.persona==='B'){
+      h+='<p class="lab2">불러올 기관</p><div class="orgs"><span class="on">국민은행</span><span class="on">신한은행</span><span class="on">현대카드</span><span>우리은행</span></div>'+
+        '<label class="agree"><input type="checkbox" id="loanAgree" data-act="loanAgree" '+(S.loanAgree?'checked':'')+'> 마이데이터 연결(개인신용정보 전송 요구)에 동의해요</label>'+
+        '<button class="btn" data-act="loanFetch" '+(S.loanAgree?'':'disabled')+'>다른 은행 대출 불러오기</button></div>';
+    } else {
+      h+='<div class="prow"><span>마이데이터</span><b style="color:var(--teal)">연결됨 · 3개 기관</b></div><div style="height:16px"></div><button class="btn" data-act="loanFetch">다른 은행 대출 불러오기</button></div>';
+    }
+    return h;
+  };
+
+  V.ox=function(){
+    var h=top('OX 금융퀴즈')+'<div class="quiz"><div class="qcard"><small>오늘의 문제 · 참여만 해도 100% 캐시</small><h2>예금자보호 한도는<br>1인당 1억 원이다</h2></div>';
+    if(S.quizAns===null){
+      h+='<div class="ox"><button class="o" data-act="answer" data-arg="o" aria-label="O">O</button><button class="x" data-act="answer" data-arg="x" aria-label="X">X</button></div>';
+    } else {
+      var right=S.quizAns==='o', pts=(right?100:10)*(S.booster?2:1);
+      h+='<div class="result"><b>'+(right?'정답이에요!':'아쉬워요, 정답은 O')+'</b><p>2025년 9월부터 예금자보호 한도가 5천만 원에서 1억 원으로 올랐어요.<br>'+fmt(pts)+'원을 받았어요'+(S.booster?' (부스터 2배)':'')+'</p><button class="btn" data-act="go" data-arg="home">놀이터로 돌아가기</button></div>';
+    }
+    return h+'</div>';
+  };
+  V.roulette=function(){
+    var labels=['2,000원','100원','500원','300원','1,000원','100원'], h=top('월급날 룰렛')+'<div class="quiz" style="text-align:center"><div class="qcard"><small>월 1회 · 급여 입금 손님 전용</small><h2>월급날 보너스 룰렛</h2></div><div class="wheelbox"><div class="pointer"></div><div class="wheel" id="wheel">';
+    labels.forEach(function(l,i){var a=(i*60+30)*Math.PI/180, r=88; h+='<span><em style="left:'+(Math.sin(a)*r)+'px;top:'+(-Math.cos(a)*r)+'px">'+l+'</em></span>';});
+    h+='</div><div class="hub">START</div></div><div style="margin-top:24px" id="spinArea">'+(S.spun?'':'<button class="btn" data-act="spin">룰렛 돌리기</button>')+'</div></div>';
+    return h;
+  };
+  function rate(){ return rateOf(S.prod); }
+  V.product=function(){
+    var h=top('적금 가입')+'<div class="prod"><div class="pcard"><small>'+S.prod.term+'</small><h2>'+S.prod.name+'</h2><div class="rate">연 '+rate()+'%<small>세전 · 최고</small></div></div>';
+    h+='<div class="prow"><span>기본 금리</span><span>연 '+S.prod.base.toFixed(2)+'%</span></div>';
+    if(S.persona==='A'&&S.prod.tags.indexOf(1)>=0) h+='<div class="prow"><span>급여 손님 우대</span><span class="plus">+0.50%p</span></div>';
+    h+='<div class="prow"><span>놀이터 도장판 쿠폰</span>'+(S.coupon?'<span class="plus">+0.30%p 적용</span>':'<span style="color:var(--faint)">도장 10개 모으면 +0.30%p</span>')+'</div>';
+    if(S.mission) h+='<div class="prow"><span>재예치 미션</span><span class="plus">가입 시 +2,000원</span></div>';
+    h+='<p class="fine">금리와 조건은 프로토타입 예시입니다. 실제 판매 시 상품설명서와 적합성 확인 절차를 따릅니다.</p>'+
+       '<label class="agree"><input type="checkbox" id="agree" data-act="agree" '+(S.agree?'checked':'')+'> 상품설명서와 약관을 확인했어요</label>'+
+       '<button class="btn" data-act="join" '+(S.agree?'':'disabled')+'>가입하기</button></div>';
+    return h;
+  };
+
+  /* ---------- 오른쪽 설명 ---------- */
+  var N={
+    transfer:['F3 · 이체 완료 연결고리','완료 화면 아래에 한 줄 카드만 붙입니다. 손님당 하루 1회. 보상은 여기서 바로 주지 않고 놀이터에서 받게 해서 방문을 만듭니다.'],
+    salary:['F3 · 급여 입금일 연결고리','급여 입금이 확인된 날 거래내역 화면에 한 번만 노출. 월 1회 특별 리워드(룰렛)로 연결됩니다.'],
+    maturity:['F3 · 예금 만기 연결고리','만기 해지 직후가 상품 가입 확률이 가장 높은 순간. 리워드와 함께 재예치 미션을 놀이터로 넘깁니다.'],
+    moveIntro:['나를 위한 혜택 → 계좌이동 안내','서비스 설명, 3단계 흐름, 수수료와 보상을 먼저 보여 주고 조회 동의를 받은 뒤 다른 은행 자동이체를 조회합니다.'],
+    mall:['나를 위한 혜택 → 적금 상품몰','손님에게 적용되는 우대(급여 +0.5%p, 도장판 쿠폰 +0.3%p)를 반영한 "내 최고 금리"로 상품을 보여 줍니다. 맞춤 상품이 맨 위에 오고, 상품을 누르면 가입 화면으로 갑니다.'],
+    fx:['나를 위한 혜택 → 환전·환율','해외결제가 늘어난 손님에게 90% 우대 쿠폰을 바로 적용한 환율과 아낀 수수료를 보여 줍니다. 통화를 고르고 금액을 바꿔 보세요.'],
+    fxDone:['F3 · 환전 완료 연결고리','PRD 연결고리 5번. "여행 모드 시작 · 환율 맞히기" 카드로 놀이터에 연결하고 보상은 돈통에서 받습니다.'],
+    loan:['나를 위한 혜택 → 타행 대출 가져오기','마이데이터로 다른 은행·카드사 대출을 불러와 또래·하나 금리와 비교하고 갈아타기 금리를 확인합니다. B 손님은 여기서 마이데이터 연결 동의를 받습니다. 대출을 부추기지 않도록 이 흐름에는 리워드를 붙이지 않았습니다(지킬 지표 G7).'],
+    move:['F3 · 계좌이동 연결고리','다른 은행 자동이체를 한 번에 찾아 하나 통장으로 옮깁니다. 주거래 전환의 핵심 행동이라 보상(1,000원 + 도장)을 놀이터 돈통에서 받게 합니다.'],
+    moved:['F3 · 계좌이동 완료','완료 화면 한 줄 카드로 놀이터에 연결. 보상은 돈통에 쌓입니다.'],
+    home:['F1 오늘의 리워드 · F2 나를 위한 혜택 · F4 도장판','맨 위 돈통에 거래·게임 보상이 모입니다. "나를 위한 혜택"에는 계좌이동·적금·환전·대출 갈아타기 카드가 같은 모양으로 들어갔고, 기존 이벤트 목록은 2개만 보이고 나머지는 접었습니다. 맞춤 텍스트 배너는 손님 데이터(해외결제, 급여일, 응원팀, 도장 개수, 남은 이벤트)로 "내가 받을 수 있는 혜택·할 수 있는 이벤트"를 한 줄씩 넘겨 보여 줍니다. 오른쪽 숫자를 누르면 전체 목록이 펼쳐집니다. "받을 보상"이 거래에서 쌓인 보상을 모아 보여 줍니다. 기존 이벤트 리스트는 맨 아래 "전체 이벤트"로 내렸습니다. 왼쪽에서 손님 유형을 바꿔 개인화 차이를 비교해 보세요.'],
+    ox:['F1 · 데일리 게임','오늘의 리워드에서 바로 들어온 게임. 참여만 해도 보상(100% 당첨)은 유지하고, 부스터가 켜져 있으면 2배로 줍니다.'],
+    roulette:['F3 · 월 1회 특별 리워드','급여 입금 손님만 열리는 룰렛. 경품 한도·사행성은 준법감시 검토 대상입니다.'],
+    product:['F4 · 놀이터 → 상품 가입','도장판 쿠폰, 급여 손님 우대, 재예치 미션이 금리 표에 바로 반영됩니다. 상품설명서 확인 후에만 가입 버튼이 켜집니다.'],
+    joined:['F3 · 상품 가입 완료 연결고리','가입 축하 포인트와 7일 리워드 2배 부스터를 놀이터에서 받게 해 가입 뒤 다음 방문을 만듭니다.']
+  };
+
+  function render(){
+    screen.innerHTML=V[cur]();
+    var n=N[cur]; noteEl.innerHTML='<b>'+n[0]+'</b>'+n[1];
+  }
+  function go(name){ if(cur) hist.push(cur); cur=name; render(); screen.scrollTop=0; }
+  function back(){ if(hist.length){ cur=hist.pop(); render(); screen.scrollTop=0; } else toast('첫 화면이에요. 왼쪽에서 시작 화면을 고를 수 있어요.'); }
+  function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(function(){toastEl.classList.remove('on');},2200); }
+  function addPts(n,label){ var v=n*(S.booster?2:1); S.pts+=v; S.todayPts+=v; S.bump=true; toast(label+' '+fmt(v)+'원 돈통에 쏙'+(S.booster?' (2배)':'')); }
+
+  var A={
+    back:back, go:go, toast:toast,
+    hookTransfer:function(){ S.used.transfer=1; S.pending.push({kind:'stamp',icon:I.stamp,title:'이체 도장 +1',sub:'오늘 이체 완료 보상'}); go('home'); toast('이체 보상이 놀이터에 도착했어요'); },
+    hookSalary:function(){ S.used.salary=1; S.pending.push({kind:'roulette',icon:I.wheel,title:'월급날 보너스 룰렛',sub:'월 1회 · 최대 2,000원'}); S.pending.push({kind:'stamp',icon:I.stamp,title:'급여 도장 +1',sub:'급여 입금 보상'}); go('home'); },
+    hookMaturity:function(){ S.used.maturity=1; S.pending.push({kind:'points',n:1000,icon:I.gift,title:'만기 축하 리워드 1,000원',sub:'정기예금 만기 축하'}); S.pending.push({kind:'mission',icon:I.gift,title:'재예치 미션 도착',sub:'오늘 다시 맡기면 +2,000원'}); go('home'); },
+    hookJoined:function(){ S.used.joined=1; S.pending.push({kind:'booster',icon:I.gift,title:'리워드 부스터 2배',sub:'7일 동안 놀이터 리워드 2배'}); S.pending.push({kind:'points',n:500,icon:I.gift,title:'가입 축하 500원',sub:'하나 놀이터 적금 가입'}); if(S.mission){S.pending.push({kind:'points',n:2000,icon:I.gift,title:'재예치 미션 완료 2,000원',sub:'미션 달성 보상'}); S.mission=false;} go('home'); },
+    receive:function(i){
+      var p=S.pending.splice(+i,1)[0]; if(!p) return;
+      if(p.kind==='stamp'){ S.stamps=Math.min(10,S.stamps+1); S.pop=S.stamps-1; toast(S.stamps>=10?'도장판 완성! 적금 우대금리 쿠폰이 열렸어요':'도장 1개를 찍었어요'); }
+      else if(p.kind==='points'){ addPts(p.n,p.title.replace(/\s?[\d,]+원$/,'')); }
+      else if(p.kind==='mission'){ S.mission=true; toast('재예치 미션이 시작됐어요'); }
+      else if(p.kind==='booster'){ S.booster=true; toast('오늘부터 7일간 놀이터 리워드 2배'); }
+      else if(p.kind==='roulette'){ S.spun=false; go('roulette'); return; }
+      render();
+    },
+    daily:function(k){
+      if(S.daily[k]){ toast('오늘은 이미 받았어요. 내일 다시 만나요'); return; }
+      if(k==='ox'){ S.quizAns=null; go('ox'); return; }
+      S.daily[k]=true; addPts(k==='walk'?30:20, {coin:'행운의 동전',ball:'축구플레이 참여',walk:'건강자산관리'}[k]); render();
+    },
+    answer:function(a){ S.quizAns=a; S.daily.ox=true; var v=(a==='o'?100:10)*(S.booster?2:1); S.pts+=v; S.todayPts+=v; render(); },
+    spin:function(){
+      var w=document.getElementById('wheel'), vals=[2000,100,500,300,1000,100], weights=[1,30,15,25,5,24], r=Math.random()*100, idx=0, acc=0;
+      for(var i=0;i<weights.length;i++){ acc+=weights[i]; if(r<acc){idx=i;break;} }
+      S.spun=true; document.getElementById('spinArea').innerHTML='';
+      w.style.transform='rotate('+(360*5+360-(idx*60+30))+'deg)';
+      setTimeout(function(){
+        addPts(vals[idx],'월급날 룰렛');
+        document.getElementById('spinArea').innerHTML='<div class="result"><b>'+fmt(vals[idx]*(S.booster?2:1))+'원 당첨!</b><p>다음 달 월급날에 다시 열려요</p><button class="btn" data-act="go" data-arg="home">놀이터로 돌아가기</button></div>';
+      }, window.matchMedia('(prefers-reduced-motion: reduce)').matches?50:3300);
+    },
+    useCoupon:function(){ S.coupon=true; S.agree=false; go('product'); toast('우대금리 +0.3%p 쿠폰을 적용했어요'); },
+    agree:function(){ S.agree=document.getElementById('agree').checked; render(); },
+    join:function(){ if(!S.agree) return; S.agree=false; go('joined'); },
+    openMove:function(){ S.mvAgree=false; go('moveIntro'); },
+    mvAgree:function(){ S.mvAgree=document.getElementById('mvAgree').checked; render(); },
+    moveSearch:function(){ if(!S.mvAgree) return; toast('다른 은행 자동이체를 조회하고 있어요'); setTimeout(function(){ if(cur==='moveIntro') go('move'); },700); },
+    mallChip:function(i){ S.mallChip=+i; render(); },
+    pickProd:function(i){ S.prod=PRODUCTS[+i]; S.agree=false; go('product'); },
+    fxCur:function(k){ S.fxCur=k; render(); },
+    fxApply:function(){ if(S.fxAmt<10000){ toast('1만 원 이상부터 환전할 수 있어요'); return; } go('fxDone'); },
+    hookFx:function(){ S.used.fx=1; S.pending.push({kind:'points',n:300,icon:I.gift,title:'여행 모드 환전 보상 300원',sub:'환전 완료 · 환율 맞히기 참여권'}); S.pending.push({kind:'stamp',icon:I.stamp,title:'환전 도장 +1',sub:'환전 완료 보상'}); go('home'); toast('환전 보상이 놀이터에 도착했어요'); },
+    openLoan:function(){ S.loanStep=0; S.loanAgree=false; go('loan'); },
+    loanAgree:function(){ S.loanAgree=document.getElementById('loanAgree').checked; render(); },
+    loanFetch:function(){
+      if(S.persona==='B'){ if(!S.loanAgree) return; S.persona='A'; document.getElementById('pa').checked=true; }
+      S.loanStep=1; render();
+      setTimeout(function(){ S.loanStep=2; if(cur==='loan') render(); },1300);
+    },
+    loanCheck:function(){ S.loanStep=3; render(); },
+    chip:function(i){ S.chip=+i; render(); },
+    bannerToggle:function(){ S.bexp=!S.bexp; render(); },
+    allEv:function(){ S.allEv=!S.allEv; render(); },
+    doMove:function(){ var n=0; for(var i=0;i<MOVES.length;i++){ if(document.getElementById('mv'+i).checked) n++; } if(!n){ toast('옮길 자동이체를 하나 이상 골라 주세요'); return; } S.used.move=1; go('moved'); },
+    hookMove:function(){ S.used.moveHook=1; S.pending.push({kind:'points',n:1000,icon:I.gift,title:'계좌이동 보상 1,000원',sub:'자동이체 하나로 옮기기 완료'}); S.pending.push({kind:'stamp',icon:I.stamp,title:'계좌이동 도장 +1',sub:'계좌이동 완료 보상'}); go('home'); toast('계좌이동 보상이 놀이터에 도착했어요'); },
+    scrollTo:function(id){ var el=id==='top'?null:document.getElementById(id); screen.scrollTo({top:el?el.offsetTop-56:0,behavior:'smooth'}); },
+    linkMydata:function(){ document.getElementById('pa').checked=true; S.persona='A'; render(); toast('마이데이터를 연결했어요 (예시). 추천이 바뀌었어요'); }
+  };
+
+  screen.addEventListener('click',function(e){
+    var b=e.target.closest('[data-act]'); if(!b||b.disabled) return;
+    if(b.tagName==='INPUT'){ var f0=A[b.dataset.act]; if(f0) f0(b.dataset.arg); return; }
+    e.preventDefault();
+    var f=A[b.dataset.act]; if(f) f(b.dataset.arg);
+  });
+  document.querySelectorAll('[data-start]').forEach(function(b){
+    b.addEventListener('click',function(){ hist=[]; cur=null; go(b.dataset.start); });
+  });
+  document.querySelectorAll('input[name=persona]').forEach(function(r){
+    r.addEventListener('change',function(){ S.persona=r.value; render(); toast(r.value==='A'?'A 손님: 거래 기반 맞춤 혜택':'B 손님: 인기 혜택 + 연결 유도'); });
+  });
+  document.getElementById('reset').addEventListener('click',function(){ init(); go('transfer'); toast('처음 상태로 돌아왔어요'); });
+
+  screen.addEventListener('input',function(e){
+    if(e.target.id!=='fxAmt') return;
+    var v=parseInt(e.target.value.replace(/[^0-9]/g,''),10); S.fxAmt=isNaN(v)?0:Math.min(v,100000000);
+    var o=document.getElementById('fxOut'); if(o) o.innerHTML=fxOut();
+  });
+  // 배너 자동 넘김 (펼쳤을 때는 멈춤)
+  setInterval(function(){
+    var t=document.getElementById('tbTrack'), c=document.getElementById('tbCount');
+    if(!t||S.bexp||cur!=='home') return;
+    var len=t.children.length; S.bi=(S.bi+1)%len;
+    t.style.transform='translateY(-'+(S.bi*48)+'px)'; if(c) c.textContent=(S.bi+1)+'/'+len;
+  },3500);
+
+  init(); go('transfer');
+})();
+</script>
+</body>
+</html>

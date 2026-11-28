@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>하나원큐 놀이터 개선 PRD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 문서형. 데스크톱은 왼쪽 목차 + 본문 한 단, 폰은 한 단. 강조색은 '도장' 인주색. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2230; --muted:#5a6475; --line:#dde1e8;
+  --ink:#1f3a5f; --stamp:#c8372d; --stamp-soft:#fbe9e7; --ink-soft:#e8eef6; --ok:#2f7d4f;
+  --f-head:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161d; --surface:#1a1f28; --fg:#e6e9ef; --muted:#9aa3b2; --line:#2c3340;
+  --ink:#8fb3e0; --stamp:#ef6b5f; --stamp-soft:#3a1f1d; --ink-soft:#1f2a3a; --ok:#6cc392; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161d; --surface:#1a1f28; --fg:#e6e9ef; --muted:#9aa3b2; --line:#2c3340;
+  --ink:#8fb3e0; --stamp:#ef6b5f; --stamp-soft:#3a1f1d; --ink-soft:#1f2a3a; --ok:#6cc392; color-scheme:dark}
+
+*{box-sizing:border-box}
+img{max-width:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1120px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:24px;padding-block:24px 60px}.toc{display:none}}
+
+.toc{position:sticky;top:calc(24px + env(safe-area-inset-top,0px));align-self:start;font-size:13.5px}
+.toc p{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;counter-reset:t}
+.toc a{display:block;padding:5px 10px;border-radius:6px;color:var(--muted);text-decoration:none;border-left:2px solid transparent}
+.toc a:hover,.toc a:focus-visible{color:var(--fg);background:var(--surface);border-left-color:var(--stamp);outline:none}
+
+main{min-width:0;max-width:760px}
+header.doc{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:8px}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;color:var(--stamp);margin:0 0 10px}
+h1{font-family:var(--f-head);font-size:clamp(26px,4.4vw,36px);line-height:1.3;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.tagline{font-family:var(--f-head);font-size:clamp(17px,2.4vw,20px);color:var(--ink);margin:0 0 20px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;color:var(--muted);margin:0;padding:0;list-style:none}
+.meta b{color:var(--fg);font-weight:500;margin-left:4px}
+.pill{display:inline-block;font-size:12px;padding:1px 10px;border-radius:99px;background:var(--stamp-soft);color:var(--stamp);font-weight:500}
+
+section{padding-top:40px;scroll-margin-top:16px}
+h2{font-family:var(--f-head);font-size:22px;margin:0 0 16px;display:flex;align-items:baseline;gap:10px;text-wrap:balance}
+h2 .n{font-family:var(--f-mono);font-size:13px;color:var(--stamp);font-weight:500}
+h3{font-family:var(--f-head);font-size:17px;margin:28px 0 10px;color:var(--ink)}
+p{margin:0 0 12px;max-width:68ch}
+ul{margin:0 0 12px;padding-left:1.2em}
+li{margin:3px 0}
+strong{font-weight:700}
+
+.callout{background:var(--ink-soft);border-radius:10px;padding:16px 20px;margin:16px 0}
+.callout p:last-child{margin:0}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 8px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .v{font-family:var(--f-head);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat .l{font-size:12.5px;color:var(--muted);line-height:1.5}
+@media (max-width:560px){.stats{grid-template-columns:minmax(0,1fr)}}
+
+.tbl{overflow-x:auto;margin:14px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-head);font-weight:600;font-size:13px;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.k{font-family:var(--f-mono);font-size:12.5px;color:var(--stamp);white-space:nowrap}
+td.copy{color:var(--ink);font-weight:500}
+.note{font-size:12.5px;color:var(--muted)}
+
+.seg{display:grid;gap:12px;margin:14px 0}
+.seg div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.seg b{font-family:var(--f-head);display:block;margin-bottom:2px}
+.seg p{margin:0;font-size:14.5px;color:var(--muted)}
+.seg .big{border-color:var(--stamp)}
+.seg .big b::after{content:"가장 큰 성장 여지";font-family:var(--f-body);font-size:11.5px;font-weight:500;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--stamp-soft);color:var(--stamp)}
+
+.vp{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 20px 18px;margin:16px 0}
+.vp dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 16px;margin:10px 0 14px;font-size:14.5px}
+.vp dt{font-family:var(--f-mono);font-size:12px;color:var(--muted);padding-top:3px}
+.vp dd{margin:0}
+.vp blockquote{margin:0;padding:12px 16px;border-radius:8px;background:var(--stamp-soft);color:var(--fg);font-family:var(--f-head);font-weight:600}
+@media (max-width:560px){.vp dl{grid-template-columns:minmax(0,1fr);gap:2px}.vp dd{margin-bottom:8px}}
+
+/* 핵심 흐름 */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px;counter-reset:f}
+.step{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.6}
+.step .s{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.step b{display:block;font-family:var(--f-head);font-size:14.5px;margin:2px 0 8px}
+.step .card{background:var(--ink-soft);border-radius:8px;padding:8px 10px;color:var(--ink);font-weight:500}
+.step ol{margin:0;padding-left:1.2em}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-10px;top:50%;transform:translate(50%,-50%);color:var(--stamp);font-weight:700;z-index:1}
+@media (max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.step:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-10px;transform:translate(50%,50%)}}
+
+/* 도장판 */
+.stampboard{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stampboard i{width:22px;height:22px;border-radius:50%;border:1.5px dashed var(--line);display:inline-block}
+.stampboard i.on{border:2px solid var(--stamp);background:var(--stamp-soft);position:relative}
+.stampboard i.on::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--stamp);opacity:.75}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cols>div{min-width:0}
+@media (max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+.phases{display:grid;gap:12px;margin-top:14px}
+.phase{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.phase .when{font-family:var(--f-head);font-weight:600}
+.phase .when small{display:block;font-family:var(--f-body);font-weight:400;color:var(--muted);font-size:12.5px}
+.phase ul{margin:0}
+.phase.no{border-style:dashed}
+@media (max-width:560px){.phase{grid-template-columns:minmax(0,1fr);gap:4px}}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+a{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="toc" aria-label="목차">
+    <p>CONTENTS</p>
+    <ol>
+      <li><a href="#summary">1. 요약</a></li>
+      <li><a href="#background">3. 배경</a></li>
+      <li><a href="#objective">4. 목표</a></li>
+      <li><a href="#segments">5. 대상 손님</a></li>
+      <li><a href="#value">6. 가치 제안</a></li>
+      <li><a href="#solution">7. 솔루션</a></li>
+      <li><a href="#release">8. 출시 계획</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="doc">
+      <p class="eyebrow">PRODUCT REQUIREMENTS DOCUMENT</p>
+      <h1>하나원큐 놀이터 개선</h1>
+      <p class="tagline">적립은 거래에서, 수령은 놀이터에서</p>
+      <ul class="meta">
+        <li>작성자<b>[작성자]</b></li>
+        <li>작성일<b>2026-11-28</b></li>
+        <li>상태 <span class="pill">Draft</span></li>
+      </ul>
+    </header>
+
+    <section id="summary">
+      <h2><span class="n">01</span>요약</h2>
+      <div class="stats">
+        <div class="stat"><div class="v">650만</div><div class="l">하나원큐 MAU</div></div>
+        <div class="stat"><div class="v">65만</div><div class="l">놀이터 구독자 (MAU의 약 10%)</div></div>
+        <div class="stat"><div class="v">+10~15%</div><div class="l">목표: 놀이터 DAU 증가 (기준값 측정 후)</div></div>
+      </div>
+      <p>놀이터는 모두에게 같은 이벤트를 긴 리스트로 보여 주고, 거래 화면과 이어져 있지도 않습니다. 이번 개선에서는 세 가지를 합니다.</p>
+      <ul>
+        <li>데일리 리워드를 <strong>놀이터 홈 한 곳</strong>에 모읍니다.</li>
+        <li>거래 데이터로 손님별 혜택을 <strong>먼저 제안</strong>합니다.</li>
+        <li><strong>거래 완료 화면</strong>에서 보상을 쌓아 주어, 손님이 그 보상을 받으러 놀이터에 오게 만듭니다.</li>
+      </ul>
+      <p>마지막으로 놀이터 안의 보상을 상품 가입(재예치·적금)으로 연결합니다.</p>
+    </section>
+
+    <section id="background">
+      <h2><span class="n">03</span>배경</h2>
+      <h3>지금의 문제</h3>
+      <ul>
+        <li><strong>직관적이지 않음:</strong> 놀이터에 들어와도 오늘 무엇을 하면 무엇을 받는지 한눈에 보이지 않습니다.</li>
+        <li><strong>개인화 없음:</strong> 개인화 배너 같은 영역이 아예 없어서 모든 손님이 같은 이벤트를 봅니다.</li>
+        <li><strong>혜택이 흩어져 있음:</strong> 이벤트와 혜택이 리스트로 나열되어 있어 나에게 맞는 것을 찾기 어렵습니다.</li>
+        <li><strong>거래와 단절:</strong> 손님 대부분은 이체·조회를 하러 왔다가 바로 나갑니다. 거래 완료 화면은 가장 많이 보는 화면이지만 놀이터로 가는 길이 없습니다.</li>
+      </ul>
+      <h3>왜 지금인가</h3>
+      <ul>
+        <li>앱테크(출석·퀴즈·만보기로 포인트 모으기)는 이제 금융 앱의 기본 기능입니다. 손님은 다른 앱과 비교합니다.</li>
+        <li>OX게임, 축구플레이, 건강자산관리 등 데일리 리워드는 이미 있습니다. 새로 만들 것보다 <strong>모으고 연결할 것</strong>이 더 많아, 적은 개발로 효과를 볼 수 있습니다.</li>
+        <li>마이데이터로 당·타행 거래 정보를 볼 수 있어, 동의한 손님에게는 개인화가 가능해졌습니다.</li>
+      </ul>
+    </section>
+
+    <section id="objective">
+      <h2><span class="n">04</span>목표</h2>
+      <div class="callout"><p>놀이터를 <strong>"가끔 들르는 이벤트 게시판"</strong>에서 <strong>"거래 후 매일 들르는 보상 창고"</strong>로 바꿔 하나원큐 이용을 습관으로 만들고, 그 습관을 상품 가입으로 잇는다.</p></div>
+      <ul>
+        <li><strong>손님에게:</strong> 오늘 받을 보상과 나에게 맞는 혜택을 찾는 수고가 줄어듭니다.</li>
+        <li><strong>은행에게:</strong> 앱 방문 빈도가 늘고(주거래 강화), 비금융 접점이 금융상품 가입 경로가 됩니다.</li>
+      </ul>
+      <h3>Key Results <span class="note">(출시 후 12주 기준, 측정 기간 4주 선행)</span></h3>
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>Key Result</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td class="k">KR0</td><td>놀이터 DAU, 유입 경로별 방문, 홈→세부 이벤트 진입률, 놀이터 경유 가입 건수를 측정하는 체계를 출시 4주 전까지 구축하고 기준값 확정</td><td>선행 조건. 현재 DAU 미측정</td></tr>
+          <tr><td class="k">KR1</td><td>놀이터 DAU를 기준값 대비 <strong>+10~15%</strong> 증가</td><td>제시된 목표</td></tr>
+          <tr><td class="k">KR2</td><td>놀이터 방문 손님 중 세부 이벤트·혜택 진입 비율 기준값 대비 <strong>+30%(상대)</strong></td><td>30%는 가정, KR0 후 확정</td></tr>
+          <tr><td class="k">KR3</td><td>놀이터 경유 상품 가입(만기 재예치·적금) 건수 기준값 대비 <strong>+20%</strong></td><td>20%는 가정, KR0 후 확정</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note"><strong>지켜야 할 지표(가드레일):</strong> 거래 완료 카드가 들어간 화면의 이탈·민원 증가 없음, 앱 푸시 수신 거부율 증가 없음.</p>
+    </section>
+
+    <section id="segments">
+      <h2><span class="n">05</span>대상 손님</h2>
+      <div class="seg">
+        <div class="big"><b>① 거래만 하고 나가는 손님</b><p>이체·조회 목적으로 앱을 쓰고 놀이터는 모르거나 들어가 본 적이 없는 손님. MAU 650만 중 놀이터를 쓰지 않는 약 585만이 해당합니다.</p></div>
+        <div><b>② 리워드를 모으는 손님 (앱테크족)</b><p>놀이터 구독자 65만의 핵심. 매일 포인트를 모으고 싶지만 게임과 이벤트가 흩어져 있어 하나씩 찾아다녀야 합니다.</p></div>
+        <div><b>③ 돈의 큰 순간을 맞은 손님</b><p>월급날, 예·적금 만기, 해외여행(환전) 시점의 손님. 상품 가입 가능성이 가장 높은 순간이지만 지금은 아무 제안도 받지 못합니다.</p></div>
+      </div>
+      <h3>제약 조건</h3>
+      <ul>
+        <li>마이데이터 활용 개인화는 <strong>별도 동의한 손님만</strong> 대상입니다(신용정보법). 미동의 손님은 당행 데이터 기반 개인화 또는 인기 혜택으로 대신합니다.</li>
+        <li>상품 추천·광고는 금융소비자보호법(적합성·광고 심의) 범위 안에서만 노출합니다.</li>
+        <li>경품·리워드 한도와 사행성 논란(룰렛, 예측 게임)에 대해 준법감시 검토가 필요합니다.</li>
+      </ul>
+    </section>
+
+    <section id="value">
+      <h2><span class="n">06</span>가치 제안</h2>
+
+      <div class="vp">
+        <h3>6.1 거래만 하고 나가는 손님</h3>
+        <dl>
+          <dt>WHO</dt><dd>이체·조회만 하고 앱을 닫는 손님</dd>
+          <dt>WHY</dt><dd>할 일(이체)을 빨리 끝내고 싶다. 이왕 하는 거래로 작은 이득도 얻고 싶다.</dd>
+          <dt>WHAT BEFORE</dt><dd>거래가 끝나면 끝. 놀이터가 있는지도, 거래로 보상을 받을 수 있는지도 모른다.</dd>
+          <dt>HOW</dt><dd>거래 완료 화면에 "이체 도장 +1 · 오늘 OX퀴즈 1문제 남았어요" 한 줄이 뜨고, 누르면 놀이터에서 바로 받는다.</dd>
+          <dt>WHAT AFTER</dt><dd>평소 하던 거래만으로 보상이 쌓이고, 받으러 들르는 것이 습관이 된다.</dd>
+          <dt>ALTERNATIVES</dt><dd>토스 같은 앱의 포인트 기능, 캐시워크 같은 앱테크 앱. 하나원큐는 <strong>이미 하는 거래 자체가 적립</strong>이라 따로 시간을 쓰지 않아도 된다.</dd>
+        </dl>
+        <blockquote>늘 하던 이체만 해도 도장이 쌓여요. 받는 건 놀이터에서 한 번에.</blockquote>
+      </div>
+
+      <div class="vp">
+        <h3>6.2 리워드를 모으는 손님</h3>
+        <dl>
+          <dt>WHO</dt><dd>매일 놀이터에서 포인트를 모으는 손님</dd>
+          <dt>WHY</dt><dd>짧은 시간에 받을 수 있는 보상을 빠짐없이 다 받고 싶다.</dd>
+          <dt>WHAT BEFORE</dt><dd>게임과 이벤트를 하나씩 찾아 들어가야 하고, 오늘 무엇을 했는지 기억해야 한다. 나와 상관없는 이벤트도 많다.</dd>
+          <dt>HOW</dt><dd>"오늘의 리워드"에서 모든 데일리 게임의 남은 횟수와 보상을 한눈에 보고, "나를 위한 혜택"에서 맞춤 이벤트를 먼저 받는다.</dd>
+          <dt>WHAT AFTER</dt><dd>1~2분이면 오늘 받을 보상을 다 받는다. 놓치는 보상이 없다.</dd>
+          <dt>ALTERNATIVES</dt><dd>다른 은행·핀테크 앱의 출석·퀴즈 이벤트. 하나원큐는 <strong>한 화면에서 끝나고</strong>, 하나머니로 바로 쌓인다.</dd>
+        </dl>
+        <blockquote>오늘 받을 리워드, 한 화면에서 다 받으세요.</blockquote>
+      </div>
+
+      <div class="vp">
+        <h3>6.3 돈의 큰 순간을 맞은 손님</h3>
+        <dl>
+          <dt>WHO</dt><dd>월급날, 예·적금 만기, 환전·해외송금을 한 손님</dd>
+          <dt>WHY</dt><dd>이 돈을 어떻게 굴릴지 정하고 싶고, 그 순간을 조금 특별하게 느끼고 싶다.</dd>
+          <dt>WHAT BEFORE</dt><dd>만기가 되면 돈이 입출금 통장으로 들어오고 끝. 다른 은행 특판을 찾아보기도 한다.</dd>
+          <dt>HOW</dt><dd>"만기 축하 리워드가 도착했어요" → 놀이터에서 리워드 수령 → 이어서 "재예치 미션"(재예치하면 추가 리워드·우대금리 쿠폰)을 제안한다.</dd>
+          <dt>WHAT AFTER</dt><dd>축하와 보상을 받으면서 자연스럽게 다음 상품을 고른다. 돈이 하나은행 안에 머문다.</dd>
+          <dt>ALTERNATIVES</dt><dd>타행 특판 예금, 상품 비교 앱. 하나원큐는 <strong>만기 순간에 보상과 함께</strong> 바로 제안한다.</dd>
+        </dl>
+        <blockquote>만기 축하 리워드 받고, 재예치하면 한 번 더.</blockquote>
+      </div>
+    </section>
+
+    <section id="solution">
+      <h2><span class="n">07</span>솔루션</h2>
+
+      <h3>7.1 핵심 흐름</h3>
+      <div class="flow">
+        <div class="step"><span class="s">STEP 1</span><b>이체 완료 화면</b><div class="card">이체 도장 +1 · 오늘 OX퀴즈 1문제 남았어요<br>[놀이터에서 받기 &rsaquo;]</div></div>
+        <div class="step"><span class="s">STEP 2</span><b>딥링크로 놀이터 홈</b>“받을 보상” 수령 대기 배지 → 탭하면 도장 적립
+          <div class="stampboard" aria-label="도장판 예시: 10개 중 4개 적립"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="step"><span class="s">STEP 3</span><b>놀이터 홈 둘러보기</b><ol><li>오늘의 리워드<br><span class="note">OX 1/1 · 축구 0/1 · 건강자산 0/1</span></li><li>나를 위한 혜택 (최대 3개)</li><li>도장판 10개 → 적금 우대금리 쿠폰</li></ol></div>
+        <div class="step"><span class="s">STEP 4</span><b>상품 가입</b>적합성 확인 → 가입 완료 → <strong>“놀이터 리워드 2배”</strong> 부스터</div>
+      </div>
+
+      <h3>7.2 핵심 기능 (1차 버전 필수)</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>#</th><th>기능</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><td class="k">F1</td><td><strong>놀이터 홈 “오늘의 리워드”</strong></td><td>OX게임, 축구플레이, 건강자산관리 등 데일리 리워드를 한 영역에 모음. 게임별 남은 횟수, 받을 보상, 오늘 받은 하나머니 합계 표시. 다 하면 “오늘 완료” 상태.</td></tr>
+          <tr><td class="k">F2</td><td><strong>“나를 위한 혜택” 개인화 영역</strong></td><td>홈 상단 최대 3개 카드. 1차는 <strong>규칙 기반</strong>(예: 해외결제 증가 → 환전 쿠폰, 급여 입금 → 적금 혜택). 마이데이터 동의 손님은 타행 데이터까지, 미동의 손님은 당행 데이터 → 없으면 인기 혜택. 기존 리스트는 “전체 보기”로 내림.</td></tr>
+          <tr><td class="k">F3</td><td><strong>거래 완료 → 놀이터 연결고리 (4개)</strong></td><td>거래 완료 화면 하단 한 줄 카드 + 딥링크. 보상은 <strong>놀이터에서 수령</strong>해야 적립됨.</td></tr>
+          <tr><td class="k">F4</td><td><strong>도장판 + 상품 연결 보상</strong></td><td>도장 10개 → 적금 우대금리 쿠폰 등 상품과 이어지는 보상. 만기 손님에게는 재예치 미션. 상품 가입 완료 시 “리워드 2배” 부스터(기간 한정).</td></tr>
+          <tr><td class="k">F5</td><td><strong>측정 체계</strong></td><td>놀이터 DAU, 유입 경로(거래 완료 카드/푸시/메뉴), 홈→세부 진입, 놀이터 경유 가입 트래킹. 10% 홀드아웃 그룹으로 효과 비교.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>1차 연결고리 4개 <span class="note">(선정 기준: 빈도 + 상품 연결성)</span></h3>
+      <div class="tbl"><table>
+        <thead><tr><th>거래</th><th>완료 화면 문구</th><th>놀이터에서</th><th>선정 이유</th></tr></thead>
+        <tbody>
+          <tr><td><strong>이체 완료</strong></td><td class="copy">“이체 도장 +1 · 오늘 OX퀴즈 1문제 남았어요”</td><td>도장판, 데일리 게임</td><td>가장 자주 일어나는 거래 → DAU의 주 동력</td></tr>
+          <tr><td><strong>급여 입금일</strong></td><td class="copy">“월급날 보너스 룰렛이 열렸어요”</td><td>월 1회 특별 리워드</td><td>주거래 손님 확인 + 적금 제안 시점</td></tr>
+          <tr><td><strong>상품 가입 완료</strong></td><td class="copy">“가입 축하 [N]P 받기 · 오늘부터 놀이터 리워드 2배”</td><td>보너스 수령, 부스터</td><td>가입 후 이탈 방지, 다음 방문 유도</td></tr>
+          <tr><td><strong>예·적금 만기·재예치</strong></td><td class="copy">“만기 축하 리워드가 도착했어요”</td><td>리워드 수령 + 재예치 미션</td><td>상품 가입(KR3)에 가장 직접적</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>운영 원칙</h3>
+      <ul>
+        <li>거래 완료 카드는 <strong>손님당 하루 1회까지</strong> 노출합니다(거래 흐름 방해 금지).</li>
+        <li>보상은 적립 후 <strong>N일 안에 수령</strong>해야 합니다 → 재방문 유도 (N은 미정).</li>
+        <li>대출 관련 보상은 <strong>상환 축하만</strong> 하고, 대출 신규를 부추기는 보상은 만들지 않습니다.</li>
+      </ul>
+
+      <h3>7.3 기술</h3>
+      <ul>
+        <li>거래 완료 이벤트 → 리워드 적립 서버 → 놀이터 “수령 대기” 상태로 잇는 공통 이벤트 구조가 필요합니다. 2차 연결고리 6개는 설정만으로 추가할 수 있게 설계합니다.</li>
+        <li>개인화는 1차 규칙 엔진, 2차 추천 모델로 바꿀 수 있도록 영역(슬롯)과 로직을 분리합니다.</li>
+      </ul>
+
+      <h3>7.4 가정과 열린 질문</h3>
+      <div class="cols">
+        <div>
+          <p><strong>가정 (검증 필요)</strong></p>
+          <ul>
+            <li>거래 완료 카드 클릭이 DAU를 10~15% 올릴 만큼 충분하다. → 출시 첫 2주 클릭률로 검증</li>
+            <li>“수령은 놀이터에서”가 귀찮음보다 재미로 느껴진다. → 완료 화면 이탈률·민원으로 확인</li>
+            <li>우대금리 쿠폰·재예치 미션이 상품 가입을 늘린다. → 홀드아웃과 비교</li>
+            <li>KR2(+30%), KR3(+20%)는 기준값 측정 후 다시 정한다.</li>
+          </ul>
+        </div>
+        <div>
+          <p><strong>열린 질문</strong></p>
+          <ul>
+            <li>“놀이터 구독자 65만”의 정의는? (구독 버튼 vs 월 1회 이상 방문)</li>
+            <li>마이데이터 동의 손님 비율은?</li>
+            <li>리워드 1인당 한도와 예산(부스터 비용 포함)은?</li>
+            <li>룰렛·예측 게임의 사행성, 경품 한도에 대한 준법감시 의견은?</li>
+            <li>보상 수령 기한 N일은 며칠이 적당한가?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="release">
+      <h2><span class="n">08</span>출시 계획</h2>
+      <div class="phases">
+        <div class="phase"><div class="when">0단계<small>측정 · 약 4주</small></div><ul><li>F5 측정 체계 구축</li><li>놀이터 DAU·진입률·경유 가입 기준값 확보</li></ul></div>
+        <div class="phase"><div class="when">1단계<small>1차 버전 · 약 1분기</small></div><ul><li>F1 오늘의 리워드, F2 규칙 기반 개인화, F3 연결고리 4개, F4 도장판·재예치 미션·부스터</li><li>10% 홀드아웃 A/B 비교, 12주 후 KR 평가</li></ul></div>
+        <div class="phase"><div class="when">2단계<small>이후</small></div><ul><li>나머지 연결고리 6개: 환전·해외송금(환율 맞히기·환전 쿠폰), 대출 상환(절제된 축하 도장), 인증서·모바일신분증 발급 미션, 월 1회 소비 퀴즈, 응원팀 경기 종료 푸시, 매월 1일 하나데이</li><li>개인화를 규칙 기반에서 추천 모델로 고도화</li><li>환율 예측 게임은 준법 검토 결과에 따라 결정 (투기 조장 우려)</li></ul></div>
+        <div class="phase no"><div class="when">하지 않는 것<small>이번 범위 밖</small></div><ul><li>새로운 게임 개발 (기존 리워드 정리·연결이 우선)</li><li>대출 신규 가입을 유도하는 리워드</li><li>현금성 경품 확대, 외부 제휴사 리워드 연동</li><li>놀이터 외 하나원큐 홈 화면 전면 개편</li></ul></div>
+      </div>
+    </section>
+
+    <footer>PRD Draft · 2026-11-28 · 2번 섹션(Contacts)은 담당자 확정 후 추가</footer>
+  </main>
+</div>
+</body>
+</html>

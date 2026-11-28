@@ -1,0 +1,13 @@
+{
+  "name": "hana-playground-deck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "하나원큐 놀이터 발표 자료(.pptx) 생성기",
+  "scripts": {
+    "build": "node build-deck.js",
+    "render": "powershell -ExecutionPolicy Bypass -File render-slides.ps1"
+  },
+  "dependencies": {
+    "pptxgenjs": "3.12.0"
+  }
+}

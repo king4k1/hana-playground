@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하나원큐 놀이터 지표 체계</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 한 단 문서: 한 장 요약 → 메인지표 → 지킬 지표 → critical path → 검증 가설 */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2230; --muted:#5a6475; --line:#dde1e8;
+  --ink:#1f3a5f; --ink-soft:#e8eef6; --stamp:#c8372d; --stamp-soft:#fbe9e7;
+  --ok:#2f7d4f; --ok-soft:#e5f3ea; --warn:#a96a00; --warn-soft:#fbf0d9;
+  --f-head:"IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12161d; --surface:#1a1f28; --fg:#e6e9ef; --muted:#9aa3b2; --line:#2c3340;
+  --ink:#8fb3e0; --ink-soft:#1f2a3a; --stamp:#ef6b5f; --stamp-soft:#3a1f1d;
+  --ok:#6cc392; --ok-soft:#183024; --warn:#e7b04a; --warn-soft:#33270f; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14.5px;line-height:1.7;word-break:keep-all;overflow-wrap:break-word}
+.wrap{max-width:1000px;margin:0 auto;padding:32px 16px 72px}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;color:var(--stamp);margin:0 0 8px}
+h1{font-family:var(--f-head);font-size:clamp(24px,4vw,32px);line-height:1.3;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:70ch}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}
+nav.toc ol{display:flex;gap:4px;list-style:none;margin:0;padding:8px 0;white-space:nowrap}
+nav.toc a{display:block;padding:6px 12px;border-radius:99px;color:var(--muted);text-decoration:none;font-size:13px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface);color:var(--fg);outline:none}
+section{padding-top:40px;scroll-margin-top:56px}
+h2{font-family:var(--f-head);font-size:22px;margin:0 0 6px}
+h2 .n{font-family:var(--f-mono);font-size:13px;color:var(--stamp);margin-right:8px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:70ch}
+h3{font-family:var(--f-head);font-size:16px;margin:24px 0 10px}
+p{margin:0 0 10px}
+.note{font-size:12.5px;color:var(--muted)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.p-crit{background:var(--stamp-soft);color:var(--stamp)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-ok{background:var(--ok-soft);color:var(--ok)} .p-ink{background:var(--ink-soft);color:var(--ink)}
+
+/* 요약 */
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.summary div{padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);min-width:0}
+.summary .lab{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted)}
+.summary b{display:block;font-family:var(--f-head);font-size:15px;line-height:1.4;margin:4px 0}
+.summary small{color:var(--muted);font-size:12.5px;line-height:1.5;display:block}
+.summary .main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.summary .main .lab,.summary .main small{color:inherit;opacity:.85}
+@media (max-width:760px){.summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:440px){.summary{grid-template-columns:minmax(0,1fr)}}
+
+/* 게임 */
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.game{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);opacity:.55}
+.game.pick{opacity:1;border:2px solid var(--stamp);background:var(--stamp-soft)}
+.game b{font-family:var(--f-head);display:block}
+.game small{color:var(--muted);font-size:12.5px;line-height:1.5;display:block}
+@media (max-width:620px){.games{grid-template-columns:minmax(0,1fr)}}
+
+/* NSM */
+.nsm{margin-top:14px;padding:24px;border-radius:16px;background:var(--ink);color:var(--bg)}
+.nsm .lab{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;opacity:.8}
+.nsm .t{font-family:var(--f-head);font-size:clamp(22px,3.6vw,28px);font-weight:700;margin:4px 0 8px}
+.nsm p{margin:0;max-width:62ch;opacity:.92}
+.nsm .def{margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.1);font-size:14px}
+.inputs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
+.in{padding:14px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;line-height:1.55;min-width:0}
+.in .k{font-family:var(--f-mono);font-size:11px;color:var(--stamp)}
+.in b{display:block;font-family:var(--f-head);font-size:14px;margin:2px 0 6px;line-height:1.4}
+.in .st{display:inline-block;margin-top:8px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+@media (max-width:760px){.inputs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:440px){.inputs{grid-template-columns:minmax(0,1fr)}}
+.formula{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);overflow-x:auto}
+.formula code{font-family:var(--f-body);font-size:14px;white-space:nowrap;display:block}
+.formula code span{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--ink-soft);color:var(--ink);font-weight:500}
+.formula code span.out{background:var(--stamp-soft);color:var(--stamp);font-weight:700}
+
+/* 표 */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-head);font-size:12px;font-weight:600;color:var(--muted);background:var(--bg);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.okc{color:var(--ok);font-weight:700;white-space:nowrap}
+
+/* 지킬 지표 */
+.guards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.g{padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);min-width:0}
+.g.crit{border-color:var(--stamp)}
+.g .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.g b{font-family:var(--f-head);font-size:14.5px}
+.g p{font-size:13px;color:var(--muted);margin:0 0 8px}
+.g .line{font-size:12.5px;padding:6px 10px;border-radius:8px;background:var(--bg)}
+.g .line strong{color:var(--stamp)}
+
+/* critical path */
+.pathbox{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.path{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));overflow-x:auto}
+.step{padding:12px 10px 14px;border-top:4px solid var(--ink);border-right:1px solid var(--line)}
+.step:last-child{border-right:0}
+.step.crit{border-top-color:var(--stamp)}
+.step .n{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.step b{display:block;font-family:var(--f-head);font-size:14px;line-height:1.35;margin:2px 0 6px}
+.step .m{font-size:12px;color:var(--muted);line-height:1.5}
+.step .cv{display:inline-block;margin-top:8px;font-family:var(--f-mono);font-size:11.5px;color:var(--ink);background:var(--ink-soft);border-radius:6px;padding:1px 6px}
+.step.crit .cv{color:var(--stamp);background:var(--stamp-soft)}
+.loop{padding:10px 14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.gantt{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow-x:auto}
+.grow{display:grid;grid-template-columns:200px repeat(16,minmax(28px,1fr));align-items:center;min-width:720px;border-bottom:1px solid var(--line)}
+.grow:last-child{border-bottom:0}
+.grow.head{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);background:var(--bg)}
+.grow.head span{text-align:center;padding:6px 0}
+.grow .lbl{padding:9px 12px;font-size:13px;line-height:1.35}
+.grow .lbl small{display:block;color:var(--muted);font-size:11.5px}
+.bar{height:16px;border-radius:5px;background:var(--ink);opacity:.85;margin:0 2px}
+.bar.crit{background:var(--stamp);opacity:1}
+.bar.par{background:var(--muted);opacity:.5}
+
+/* 가설 */
+.hyps{display:grid;gap:12px}
+.h{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:16px 18px;min-width:0}
+.h .hh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.h .id{font-family:var(--f-mono);font-size:12px;color:var(--stamp)}
+.h .hh b{font-family:var(--f-head);font-size:15.5px;flex:1 1 220px}
+.h blockquote{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--bg);font-size:14px}
+.h dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 14px;margin:0;font-size:13.5px}
+.h dt{font-family:var(--f-mono);font-size:11px;color:var(--muted);padding-top:3px}
+.h dd{margin:0}
+@media (max-width:560px){.h dl{grid-template-columns:minmax(0,1fr)}.h dd{margin-bottom:6px}}
+footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+a{color:var(--ink)}
+@media print{nav.toc{display:none}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">METRICS · 하나원큐 놀이터 개선</p>
+  <h1>놀이터 지표 체계</h1>
+  <p class="lead">"손님들은 하나원큐 놀이터에서 진짜로 노나?"에 답하기 위한 메인지표, 지킬 지표, critical path, 검증 가설입니다. 핵심 구조는 "적립은 거래에서, 수령은 놀이터에서"입니다. 기준값이 아직 없어 목표는 기준값 대비로 적었습니다.</p>
+
+  <div class="summary">
+    <div class="main"><span class="lab">메인지표</span><b>주간 거래보상 수령 손님 수</b><small>거래로 쌓인 보상을 놀이터에서 받은 손님 (7일)</small></div>
+    <div><span class="lab">지킬 지표</span><b>즉시 중단 3 · 검토 4</b><small>완료 화면 속도, 지급 오류, 어뷰징이 넘으면 바로 끔</small></div>
+    <div><span class="lab">CRITICAL PATH</span><b>노출 → 클릭 → 진입 → 수령</b><small>이 4단계가 끊기면 메인지표가 생기지 않음</small></div>
+    <div><span class="lab">검증 가설</span><b>6개 · H1·H2 먼저</b><small>"수령은 놀이터에서"와 거래 완료 카드가 핵심</small></div>
+  </div>
+
+  <nav class="toc" aria-label="목차" style="margin-top:20px"><ol>
+    <li><a href="#nsm">1. 메인지표</a></li>
+    <li><a href="#guard">2. 지킬 지표</a></li>
+    <li><a href="#path">3. Critical path</a></li>
+    <li><a href="#hyp">4. 검증 가설</a></li>
+  </ol></nav>
+
+  <!-- 1 -->
+  <section id="nsm">
+    <h2><span class="n">01</span>메인지표</h2>
+    <p class="sub">놀이터가 하는 게임은 Transaction입니다. 놀이터의 존재 이유는 금융 거래와 보상을 잇는 것이고, 거래가 늘어야 보상과 상품 가입도 함께 늘어납니다.</p>
+    <div class="games">
+      <div class="game"><b>Attention</b><small>얼마나 오래 머무나. 놀이터에 오래 붙잡는 것은 목표가 아닙니다.</small></div>
+      <div class="game pick"><b>Transaction · 선택</b><small>거래가 얼마나 일어나나. 거래 → 보상 → 가입이 이어집니다.</small></div>
+      <div class="game"><b>Productivity</b><small>일을 얼마나 빨리 끝내나. 이체 편의성은 앱 본체의 지표입니다.</small></div>
+    </div>
+
+    <div class="nsm">
+      <span class="lab">NORTH STAR</span>
+      <div class="t">주간 거래보상 수령 손님 수</div>
+      <p>한 주 동안 금융 거래로 쌓인 보상을 놀이터(돈통)에서 1번 이상 받은 손님 수. 손님은 평소 거래로 이득을 얻고, 은행은 거래와 방문이 함께 늘어난 것을 한 숫자로 봅니다.</p>
+      <div class="def"><b>정의</b> 최근 7일 동안 거래 연계 보상(이체·급여·가입·만기·계좌이동)을 1회 이상 수령한 고유 손님 수. 게임만 하고 거래 보상을 받지 않은 손님은 제외. 목표: 기준값 대비 +20% (출시 후 12주, 가정)</div>
+    </div>
+
+    <h3>입력 지표 5개</h3>
+    <div class="inputs">
+      <div class="in"><span class="k">IN1</span><b>연결고리 클릭률</b>카드 클릭 손님 / 카드 노출 손님<br><span class="st">유입 · 목표 3%↑</span></div>
+      <div class="in"><span class="k">IN2</span><b>보상 수령 완료율</b>기한 내 수령 보상 / 적립 보상<br><span class="st">수령 · 목표 70%↑</span></div>
+      <div class="in"><span class="k">IN3</span><b>주간 수령 일수</b>수령 손님의 주간 평균 수령 일수<br><span class="st">습관 · 기준값 +0.5일</span></div>
+      <div class="in"><span class="k">IN4</span><b>맞춤 혜택 진입률</b>배너·혜택 클릭 손님 / 놀이터 방문 손님<br><span class="st">개인화 · +30%</span></div>
+      <div class="in"><span class="k">IN5</span><b>놀이터 경유 가입 전환율</b>7일 내 가입 손님 / 혜택 진입 손님<br><span class="st">가입 · +20%</span></div>
+    </div>
+    <div class="formula"><code><span>주간 거래 손님</span> × <span>카드 노출률</span> × <span>클릭률</span> × <span>수령 완료율</span> ≈ <span class="out">주간 거래보상 수령 손님</span></code></div>
+
+    <h3>좋은 메인지표인가</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>기준</th><th>판단</th><th>근거</th></tr></thead>
+      <tbody>
+        <tr><td>이해하기 쉬움</td><td class="okc">충족</td><td>"이번 주 거래 보상을 받으러 온 손님 수"</td></tr>
+        <tr><td>손님 중심</td><td class="okc">충족</td><td>손님이 보상을 실제로 받은 순간만 셈</td></tr>
+        <tr><td>지속 가치</td><td class="okc">충족</td><td>주 단위라 습관을 봄</td></tr>
+        <tr><td>비전 정렬</td><td class="okc">충족</td><td>"이용 생활화 → 상품 가입"과 같은 방향</td></tr>
+        <tr><td>정량·실행 가능</td><td class="okc">충족</td><td>적립·수령 로그로 측정, 문구·기한·개인화로 바로 움직임</td></tr>
+        <tr><td>선행 지표</td><td class="okc">가정</td><td>거래+방문이 늘면 주거래·가입이 따라온다는 가정. 홀드아웃으로 검증</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">놀이터 DAU는 푸시로 부풀리기 쉬워 보고용으로만 씁니다(PRD KR1 +10~15%). 상품 가입 건수는 늦게 움직여 입력 지표 IN5로, 리워드 지급액은 비용이라 제외했습니다.</p>
+  </section>
+
+  <!-- 2 -->
+  <section id="guard">
+    <h2><span class="n">02</span>지킬 지표</h2>
+    <p class="sub">메인지표를 올리다 망가지면 안 되는 것들입니다. <span class="pill p-crit">즉시 중단</span> 기준을 넘으면 해당 연결고리나 보상을 바로 끕니다. <span class="pill p-warn">검토</span>는 원인을 분석합니다.</p>
+    <div class="guards">
+      <div class="g crit"><div class="top"><b>G1 거래 완료 화면 속도</b><span class="pill p-crit">즉시 중단</span></div><p>카드 때문에 이체 완료 화면이 늦어지면 안 됩니다.</p><div class="line">완료 화면 p90이 홀드아웃보다 <strong>+200ms</strong> 이상</div></div>
+      <div class="g crit"><div class="top"><b>G2 보상 지급 오류율</b><span class="pill p-crit">즉시 중단</span></div><p>적립 누락, 중복 지급, 반영 지연. 돈과 관련된 신뢰 문제입니다.</p><div class="line">실패·중복 <strong>0.5%</strong> 초과 또는 반영 <strong>5초</strong> 초과</div></div>
+      <div class="g crit"><div class="top"><b>G3 비정상 수령 비율</b><span class="pill p-crit">즉시 중단</span></div><p>1원 이체 반복, 본인 계좌 간 이체, 다계정 수령.</p><div class="line">의심 패턴 수령 손님 <strong>1%</strong> 초과</div></div>
+      <div class="g"><div class="top"><b>G4 1인당 리워드 비용</b><span class="pill p-warn">검토</span></div><p>부스터·룰렛으로 예산이 새지 않는지.</p><div class="line">월 상한(가정 1,500원)의 <strong>90%</strong></div></div>
+      <div class="g"><div class="top"><b>G5 놀이터 관련 민원</b><span class="pill p-warn">검토</span></div><p>"보상을 왜 따로 받나", "추천이 불쾌하다".</p><div class="line">10만 명당 주간 민원 기준값의 <strong>1.5배</strong></div></div>
+      <div class="g"><div class="top"><b>G6 푸시 거부·동의 철회</b><span class="pill p-warn">검토</span></div><p>알림 과다나 개인화 부담의 신호.</p><div class="line">기준값 대비 <strong>+20%</strong></div></div>
+      <div class="g"><div class="top"><b>G7 놀이터 경유 신규 대출</b><span class="pill p-warn">검토</span></div><p>보상이 대출을 부추기지 않아야 합니다.</p><div class="line">기준값보다 <strong>늘면</strong> 원인 점검</div></div>
+    </div>
+    <h3>알림 규칙</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>등급</th><th>대상</th><th>받는 사람</th><th>대응 시간</th><th>첫 조치</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill p-crit">긴급</span></td><td>G1·G2·G3</td><td>개발 당직, 서비스 PM</td><td>30분 안</td><td>해당 기능 끄기(킬 스위치)</td></tr>
+        <tr><td><span class="pill p-warn">주의</span></td><td>G4–G7, 메인지표 −10%, IN1 −20%</td><td>서비스 PM, 데이터 분석</td><td>1영업일 안</td><td>원인 분석, 주간 회의 안건</td></tr>
+        <tr><td><span class="pill p-ink">참고</span></td><td>IN2–IN5 목표 미달</td><td>놀이터 스쿼드</td><td>주간 회의</td><td>개선할 퍼널 단계 선정</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- 3 -->
+  <section id="path">
+    <h2><span class="n">03</span>Critical path</h2>
+    <p class="sub">① 메인지표가 생기려면 반드시 통과해야 하는 손님 여정, ② 늦어지면 출시 전체가 늦어지는 일정. 빨간색이 끊기면 안 되는 구간입니다.</p>
+    <h3>① 손님 여정</h3>
+    <div class="pathbox">
+      <div class="path">
+        <div class="step"><span class="n">1</span><b>거래 완료</b><span class="m">이체·급여·만기·가입·계좌이동</span><br><span class="cv">주간 거래 손님</span></div>
+        <div class="step crit"><span class="n">2</span><b>카드 노출</b><span class="m">하루 1회, 대상 거래만</span><br><span class="cv">노출률</span></div>
+        <div class="step crit"><span class="n">3</span><b>카드 클릭</b><span class="m">문구·위치가 좌우</span><br><span class="cv">IN1</span></div>
+        <div class="step crit"><span class="n">4</span><b>놀이터 진입</b><span class="m">딥링크, 로그인 유지</span><br><span class="cv">딥링크 99%</span></div>
+        <div class="step crit"><span class="n">5</span><b>돈통 수령</b><span class="m">← 메인지표 발생</span><br><span class="cv">IN2</span></div>
+        <div class="step"><span class="n">6</span><b>맞춤 혜택</b><span class="m">배너·나를 위한 혜택</span><br><span class="cv">IN4</span></div>
+        <div class="step"><span class="n">7</span><b>상품 가입</b><span class="m">적금·재예치·계좌이동</span><br><span class="cv">IN5</span></div>
+      </div>
+      <div class="loop">↻ 가입 완료 화면이 다시 1번(거래 완료)이 됩니다. 2~5번은 매일 운영 점검 대상입니다.</div>
+    </div>
+    <h3>② 출시 일정 (16주 예시)</h3>
+    <div class="gantt" role="img" aria-label="출시 일정 16주">
+      <div class="grow head"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16주</span></div>
+      <div class="grow"><span class="lbl">측정 체계·기준값<small>0단계</small></span><i class="bar crit" style="grid-column:2/6"></i></div>
+      <div class="grow"><span class="lbl">공통 적립 이벤트 구조<small>거래 → 수령 대기</small></span><i class="bar crit" style="grid-column:4/10"></i></div>
+      <div class="grow"><span class="lbl">준법·개인정보 검토<small>경품 한도, 마이데이터</small></span><i class="bar crit" style="grid-column:2/8"></i></div>
+      <div class="grow"><span class="lbl">돈통·놀이터 홈 UI</span><i class="bar" style="grid-column:6/12"></i></div>
+      <div class="grow"><span class="lbl">연결고리 4개</span><i class="bar crit" style="grid-column:10/14"></i></div>
+      <div class="grow"><span class="lbl">개인화 규칙·배너</span><i class="bar par" style="grid-column:8/14"></i></div>
+      <div class="grow"><span class="lbl">홀드아웃 출시·검증<small>10% 대조군</small></span><i class="bar crit" style="grid-column:14/18"></i></div>
+    </div>
+    <p class="note" style="margin-top:8px">측정 체계 → 공통 적립 이벤트 구조 → 연결고리 → 홀드아웃 출시가 critical path. 준법 검토는 연결고리 개발 전에 끝나야 합니다. UI·개인화는 여유가 있습니다.</p>
+  </section>
+
+  <!-- 4 -->
+  <section id="hyp">
+    <h2><span class="n">04</span>검증 가설</h2>
+    <p class="sub">틀리면 계획 전체가 흔들리는 순서입니다. 모든 실험은 10% 홀드아웃(기존 화면) 대비로 판단합니다.</p>
+    <div class="hyps">
+      <div class="h"><div class="hh"><span class="id">H1</span><b>"수령은 놀이터에서"가 귀찮음보다 재방문을 만든다</b><span class="pill p-crit">가장 위험</span><span class="pill p-ink">IN2 · G5</span></div>
+        <blockquote>거래 보상을 바로 주지 않고 놀이터 돈통에서 받게 하면, 7일 재방문이 늘고 민원은 늘지 않을 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>A 놀이터 수령 / B 거래 완료 화면 즉시 지급 · 2주</dd><dt>성공 기준</dt><dd>7일 재방문 +15%, 수령 완료율 70%↑, 민원 증가 없음</dd><dt>실패하면</dt><dd>즉시 지급으로 바꾸고 놀이터에는 추가 보상만 남김</dd></dl></div>
+      <div class="h"><div class="hh"><span class="id">H2</span><b>거래 완료 카드가 놀이터로 손님을 데려온다</b><span class="pill p-crit">위험</span><span class="pill p-ink">IN1 · NSM</span></div>
+        <blockquote>이체 완료 화면에 "이체 도장 +1" 카드를 붙이면 클릭률 3% 이상, 놀이터 주간 방문 +10%가 될 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>카드 노출 vs 미노출 · 2주, 문구 2종 비교</dd><dt>성공 기준</dt><dd>클릭률 3%↑, 완료 화면 속도(G1) 영향 없음</dd><dt>실패하면</dt><dd>문구·위치 바꿔 1회 재시험, 미달 시 푸시 중심 유입으로 전환</dd></dl></div>
+      <div class="h"><div class="hh"><span class="id">H3</span><b>맞춤 추천이 인기 혜택보다 더 눌린다</b><span class="pill p-warn">중간</span><span class="pill p-ink">IN4</span></div>
+        <blockquote>거래 데이터로 고른 혜택(추천 이유 표시)은 인기 혜택보다 진입률이 30% 높을 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>동의 손님 반반, 맞춤 vs 인기 · 3주</dd><dt>성공 기준</dt><dd>진입률 +30%, 동의 철회(G6) 증가 없음</dd><dt>실패하면</dt><dd>규칙을 급여·만기 2개로 단순화, 추천 이유 문구 재작성</dd></dl></div>
+      <div class="h"><div class="hh"><span class="id">H4</span><b>도장판 우대금리 쿠폰이 적금 가입을 늘린다</b><span class="pill p-warn">중간</span><span class="pill p-ink">IN5</span></div>
+        <blockquote>도장 10개 손님에게 적금 +0.3%p 쿠폰을 주면 30일 적금 가입률이 20% 높을 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>쿠폰 vs 동일 가치 현금성 보상 · 6주</dd><dt>성공 기준</dt><dd>가입률 +20%, 리워드 ROI 1.0↑</dd><dt>실패하면</dt><dd>현금성 보상으로 돌리고 가입 연결은 만기·급여 시점에 집중</dd></dl></div>
+      <div class="h"><div class="hh"><span class="id">H5</span><b>만기 재예치 미션이 돈을 붙잡는다</b><span class="pill p-ok">낮음</span><span class="pill p-ink">IN5</span></div>
+        <blockquote>만기 직후 "축하 리워드 + 재예치 미션"을 주면 7일 내 재예치율이 5%p 오를 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>미션 vs 기존 만기 안내 · 4~8주</dd><dt>성공 기준</dt><dd>재예치율 +5%p, 타행 유출 감소</dd><dt>실패하면</dt><dd>보상 크기와 금리 중 무엇이 문제인지 손님 인터뷰</dd></dl></div>
+      <div class="h"><div class="hh"><span class="id">H6</span><b>계좌이동 1,000원 보상이 주거래 전환을 만든다</b><span class="pill p-ok">낮음</span><span class="pill p-ink">NSM</span></div>
+        <blockquote>다른 은행 자동이체를 보여 주고 옮기면 1,000원 + 도장을 주면 계좌이동 완료가 2배가 될 것이다.</blockquote>
+        <dl><dt>실험</dt><dd>혜택 카드 노출 vs 미노출 · 4주</dd><dt>성공 기준</dt><dd>이동 완료 2배, 90일 유지율 80%↑</dd><dt>실패하면</dt><dd>보상보다 "어떤 이체가 나가는지" 정보 가치 중심으로 문구 변경</dd></dl></div>
+    </div>
+  </section>
+
+  <footer>하나원큐 놀이터 개선 PRD 연계 · 2026-11-28 초안 · 기준값·목표치는 0단계(4주) 측정 후 확정</footer>
+</div>
+</body>
+</html>
